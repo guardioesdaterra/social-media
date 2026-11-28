@@ -448,6 +448,47 @@
     opacity 0.28s cubic-bezier(0.32, 0.72, 0, 1);
 }
 
+/* Header button hover - glassmorphism blur effect */
+.eg-header-btn {
+  @apply transition-all duration-150;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+.eg-header-btn:hover {
+  background: var(--eg-accent-glass);
+  border-color: var(--eg-accent-glow);
+  box-shadow:
+    0 0 0 1px var(--eg-accent-glow),
+    0 8px 24px var(--eg-accent-soft);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+}
+.eg-header-btn:focus-visible {
+  outline: 2px solid rgba(52, 211, 153, 0.75);
+  outline-offset: 2px;
+}
+
+/* Segmented items in header - enhanced hover */
+.eg-segmented-header .eg-segmented-item {
+  @apply transition-all duration-150;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+.eg-segmented-header .eg-segmented-item:hover:not(:disabled):not(.is-active) {
+  background: var(--eg-accent-glass);
+  border-color: var(--eg-accent-glow);
+  color: #fff;
+  box-shadow:
+    0 0 0 1px var(--eg-accent-glow),
+    0 4px 12px var(--eg-accent-soft);
+  backdrop-filter: blur(16px) saturate(170%);
+  -webkit-backdrop-filter: blur(16px) saturate(170%);
+}
+
 .pending-bottom-enter-from,
 .pending-bottom-leave-to {
   opacity: 0;

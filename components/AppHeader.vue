@@ -23,6 +23,9 @@
           {{ timeOnly }}
         </span>
         <span v-if="!isUtc" class="text-[10px] text-zinc-500">{{ tzLabel }}</span>
+        <span v-if="onlineCount > 0" class="text-[10px] text-emerald-400/80 whitespace-nowrap" aria-label="Online users">
+          · {{ onlineCount }} online
+        </span>
       </div>
 
       <!-- Right: User actions -->
@@ -59,6 +62,7 @@ import { WORLD_TIMEZONES } from '~/composables/useAppClock'
 
 const { phase, manager, isManager, signOut } = useSupabaseAuth()
 const { now, timezone, isUtc, formatted, timeOnly, tzLabel, setTimezone } = useAppClock()
+const { onlineCount } = usePresence()
 const router = useRouter()
 const route = useRoute()
 const toast = useToast()

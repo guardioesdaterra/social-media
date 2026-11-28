@@ -5,7 +5,7 @@
       <header class="flex flex-wrap items-center justify-between gap-3 rounded-2xl p-3 sm:p-4 border border-[var(--eg-border)] bg-black/60 backdrop-blur-xl backdrop-saturate-150 sticky top-0 z-20 shadow-lg eg-card-hover">
         <div class="flex items-center gap-2 shrink-0">
           <button
-            class="eg-btn-glass-red !px-2.5 !py-1.5"
+            class="eg-header-btn !px-2.5 !py-1.5"
             aria-label="Previous month"
             :disabled="navDisabled(-1)"
             @click="shift(-1)"
@@ -13,14 +13,14 @@
             ‹
           </button>
           <button
-            class="eg-btn-glass-red !px-2.5 !py-1.5"
+            class="eg-header-btn !px-2.5 !py-1.5"
             aria-label="Next month"
             :disabled="navDisabled(1)"
             @click="shift(1)"
           >
             ›
           </button>
-          <button class="eg-btn-glass-red !px-2.5 !py-1.5 text-xs font-medium" @click="goToday">
+          <button class="eg-header-btn !px-2.5 !py-1.5 text-xs font-medium" @click="goToday">
             Today
           </button>
         </div>
@@ -32,7 +32,7 @@
         <div class="flex items-center gap-2 shrink-0 min-w-0">
           <div class="flex flex-col items-start gap-1 shrink-0 min-w-0">
             <label class="text-[11px] text-zinc-500 shrink-0">View</label>
-            <div class="eg-segmented flex-wrap whitespace-normal sm:flex-nowrap sm:whitespace-nowrap sm:overflow-x-auto">
+            <div class="eg-segmented eg-segmented-header flex-wrap whitespace-normal sm:flex-nowrap sm:whitespace-nowrap sm:overflow-x-auto">
               <button
                 class="eg-segmented-item"
                 :class="{ 'is-active': view === 'month' }"
@@ -59,7 +59,7 @@
 
           <div class="flex flex-col items-start gap-1 shrink-0 min-w-0">
             <span class="text-[10px] text-zinc-500 shrink-0">Filter</span>
-            <div class="eg-segmented flex-wrap whitespace-normal sm:flex-nowrap sm:whitespace-nowrap sm:overflow-x-auto">
+            <div class="eg-segmented eg-segmented-header flex-wrap whitespace-normal sm:flex-nowrap sm:whitespace-nowrap sm:overflow-x-auto">
               <button
                 class="eg-segmented-item"
                 :class="{ 'is-active': filter === 'all' }"
@@ -92,7 +92,7 @@
           </div>
 
           <button
-            class="eg-btn-glass-red !px-2.5 !py-1.5 text-xs shrink-0"
+            class="eg-header-btn !px-2.5 !py-1.5 text-xs shrink-0"
             :class="{ 'bg-white/10': panelMode === 'topics' }"
             @click="toggleTopics"
           >
@@ -100,15 +100,13 @@
           </button>
 
           <button
-            class="eg-btn-glass-red !px-2.5 !py-1.5 text-xs shrink-0"
+            class="eg-header-btn !px-2.5 !py-1.5 text-xs shrink-0"
             :class="{ 'bg-white/10': pendingPostsOpen }"
             @click="pendingPostsOpen = true"
             aria-label="Open pending posts review panel"
           >
             Review {{ pendingPosts.length }}
           </button>
-
-          <CreateMenu :day="cursor" @create="onCreate" />
         </div>
       </header>
 
