@@ -2,7 +2,7 @@
   <AuthGate>
     <div class="flex min-h-0 flex-1 flex-col">
       <!-- Toolbar -->
-      <header class="flex flex-wrap items-center justify-between gap-3 rounded-2xl p-3 sm:p-4 border border-[var(--eg-border)] bg-black/60 backdrop-blur-xl backdrop-saturate-150 sticky top-0 z-20 shadow-lg eg-card-hover">
+      <header class="flex flex-wrap items-center justify-between gap-3 rounded-xl p-3 sm:p-4 border border-[var(--eg-border)] bg-black/60 backdrop-blur-lg backdrop-saturate-120 sticky top-0 z-20 shadow-lg eg-card-hover">
         <div class="flex items-center gap-2 shrink-0">
           <button
             class="eg-header-btn !px-2.5 !py-1.5"
@@ -25,30 +25,30 @@
           </button>
         </div>
 
-        <h1 class="flex-1 text-center text-sm font-semibold text-white sm:text-base">
+        <h1 class="flex-1 min-w-0 text-center text-sm font-semibold text-white sm:text-base">
           {{ pageTitle }}
         </h1>
 
-        <div class="flex items-center gap-2 shrink-0 min-w-0">
+        <div class="flex items-center gap-2 min-w-0 sm:flex-nowrap flex-wrap">
           <div class="flex flex-col items-start gap-1 shrink-0 min-w-0">
             <label class="text-[11px] text-zinc-500 shrink-0">View</label>
-            <div class="eg-segmented eg-segmented-header flex-wrap whitespace-normal sm:flex-nowrap sm:whitespace-nowrap sm:overflow-x-auto">
+            <div class="eg-segmented eg-segmented-header flex-nowrap whitespace-nowrap overflow-x-auto min-w-0">
               <button
-                class="eg-segmented-item"
+                class="eg-segmented-item shrink-0 whitespace-nowrap"
                 :class="{ 'is-active': view === 'month' }"
                 @click="view = 'month'"
               >
                 Month
               </button>
               <button
-                class="eg-segmented-item"
+                class="eg-segmented-item shrink-0 whitespace-nowrap"
                 :class="{ 'is-active': view === 'week' }"
                 @click="view = 'week'"
               >
                 Week
               </button>
               <button
-                class="eg-segmented-item"
+                class="eg-segmented-item shrink-0 whitespace-nowrap"
                 :class="{ 'is-active': view === 'list' }"
                 @click="view = 'list'"
               >
@@ -59,30 +59,30 @@
 
           <div class="flex flex-col items-start gap-1 shrink-0 min-w-0">
             <span class="text-[10px] text-zinc-500 shrink-0">Filter</span>
-            <div class="eg-segmented eg-segmented-header flex-wrap whitespace-normal sm:flex-nowrap sm:whitespace-nowrap sm:overflow-x-auto">
+            <div class="eg-segmented eg-segmented-header flex-nowrap whitespace-nowrap overflow-x-auto min-w-0">
               <button
-                class="eg-segmented-item"
+                class="eg-segmented-item shrink-0 whitespace-nowrap"
                 :class="{ 'is-active': filter === 'all' }"
                 @click="filter = 'all'"
               >
                 All
               </button>
               <button
-                class="eg-segmented-item"
+                class="eg-segmented-item shrink-0 whitespace-nowrap"
                 :class="{ 'is-active': filter === 'posts' }"
                 @click="filter = 'posts'"
               >
                 Posts
               </button>
               <button
-                class="eg-segmented-item"
+                class="eg-segmented-item shrink-0 whitespace-nowrap"
                 :class="{ 'is-active': filter === 'newsletters' }"
                 @click="filter = 'newsletters'"
               >
                 Newsletters
               </button>
               <button
-                class="eg-segmented-item"
+                class="eg-segmented-item shrink-0 whitespace-nowrap"
                 :class="{ 'is-active': filter === 'site_updates' }"
                 @click="filter = 'site_updates'"
               >
@@ -92,7 +92,7 @@
           </div>
 
           <button
-            class="eg-header-btn !px-2.5 !py-1.5 text-xs shrink-0"
+            class="eg-header-btn !px-2.5 !py-1.5 text-xs shrink-0 whitespace-nowrap"
             :class="{ 'bg-white/10': panelMode === 'topics' }"
             @click="toggleTopics"
           >
@@ -100,7 +100,7 @@
           </button>
 
           <button
-            class="eg-header-btn !px-2.5 !py-1.5 text-xs shrink-0"
+            class="eg-header-btn !px-2.5 !py-1.5 text-xs shrink-0 whitespace-nowrap"
             :class="{ 'bg-white/10': pendingPostsOpen }"
             @click="pendingPostsOpen = true"
             aria-label="Open pending posts review panel"

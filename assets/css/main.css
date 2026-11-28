@@ -67,17 +67,17 @@
 
 @layer components {
   .eg-card {
-    @apply rounded-2xl border border-[var(--eg-border)] bg-[var(--eg-panel)];
+    @apply rounded-xl border border-[var(--eg-border)] bg-[var(--eg-panel)];
   }
 
   .eg-input {
-    @apply w-full rounded-lg border border-[var(--eg-border)] bg-[var(--eg-panel-2)] px-3 py-2 text-sm text-zinc-100
+    @apply w-full rounded-md border border-[var(--eg-border)] bg-[var(--eg-panel-2)] px-3 py-2 text-sm text-zinc-100
       outline-none transition placeholder:text-zinc-500 focus:border-[var(--eg-accent)]
       focus:ring-2 focus:ring-[var(--eg-accent-soft)];
   }
 
   .eg-btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium
+    @apply inline-flex items-center justify-center gap-2 rounded-md px-3.5 py-2 text-sm font-medium
       transition select-none disabled:cursor-not-allowed disabled:opacity-40;
   }
 
@@ -129,49 +129,49 @@
     @apply eg-glass-btn border-transparent hover:border-white/20;
   }
 
-  /* ——— Fullscreen glass sheet (Apple-like) ——— */
+  /* ——— Fullscreen glass sheet (refined) ——— */
   .eg-sheet {
     @apply flex flex-col overflow-hidden;
     background: linear-gradient(
       180deg,
-      rgba(16, 16, 18, 0.7) 0%,
-      rgba(10, 10, 11, 0.78) 100%
+      rgba(14, 14, 16, 0.85) 0%,
+      rgba(10, 10, 11, 0.92) 100%
     );
-    backdrop-filter: blur(40px) saturate(160%);
-    -webkit-backdrop-filter: blur(40px) saturate(160%);
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    backdrop-filter: blur(24px) saturate(120%);
+    -webkit-backdrop-filter: blur(24px) saturate(120%);
+    border: 1px solid rgba(255, 255, 255, 0.06);
     box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.06),
-      0 24px 80px rgba(0, 0, 0, 0.6);
+      inset 0 1px 0 rgba(255, 255, 255, 0.05),
+      0 20px 60px rgba(0, 0, 0, 0.5);
   }
 
   .eg-sheet-header {
     @apply flex items-center justify-between gap-4 px-6 py-4 shrink-0;
-    background: rgba(255, 255, 255, 0.03);
-    backdrop-filter: blur(30px) saturate(160%);
-    -webkit-backdrop-filter: blur(30px) saturate(160%);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
-    box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.25);
+    background: rgba(255, 255, 255, 0.02);
+    backdrop-filter: blur(20px) saturate(110%);
+    -webkit-backdrop-filter: blur(20px) saturate(110%);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.2);
   }
 
   .eg-sheet-footer {
     @apply flex items-center justify-end gap-3 px-6 py-4 shrink-0;
-    background: rgba(255, 255, 255, 0.03);
-    backdrop-filter: blur(30px) saturate(160%);
-    -webkit-backdrop-filter: blur(30px) saturate(160%);
-    border-top: 1px solid rgba(255, 255, 255, 0.07);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    background: rgba(255, 255, 255, 0.02);
+    backdrop-filter: blur(20px) saturate(110%);
+    -webkit-backdrop-filter: blur(20px) saturate(110%);
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
   }
 
   .eg-section {
-    @apply rounded-2xl p-5 sm:p-6;
-    background: rgba(255, 255, 255, 0.045);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    backdrop-filter: blur(24px) saturate(150%);
-    -webkit-backdrop-filter: blur(24px) saturate(150%);
+    @apply rounded-lg p-5 sm:p-6;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    backdrop-filter: blur(16px) saturate(130%);
+    -webkit-backdrop-filter: blur(16px) saturate(130%);
     box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.05),
-      0 8px 24px rgba(0, 0, 0, 0.22);
+      inset 0 1px 0 rgba(255, 255, 255, 0.04),
+      0 4px 12px rgba(0, 0, 0, 0.15);
   }
 
   .eg-section-title {
@@ -191,15 +191,15 @@
   }
 
   .eg-field {
-    @apply w-full rounded-xl px-3.5 py-2.5 text-sm text-zinc-100 outline-none transition
+    @apply w-full rounded-lg px-3.5 py-2.5 text-sm text-zinc-100 outline-none transition
       duration-150 placeholder:text-zinc-500 select-text;
     background: rgba(255, 255, 255, 0.05);
     border: 1px solid rgba(255, 255, 255, 0.09);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
     box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.05),
-      0 1px 2px rgba(0, 0, 0, 0.2);
+      inset 0 1px 0 rgba(255, 255, 255, 0.03),
+      0 1px 2px rgba(0, 0, 0, 0.15);
   }
 
   .eg-field:hover {
@@ -315,15 +315,15 @@
 
   /* ——— Segmented control (Apple-style tabs) ——— */
   .eg-segmented {
-    @apply inline-flex rounded-xl p-1;
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
+    @apply inline-flex rounded-lg p-1;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
   }
 
   .eg-segmented-item {
-    @apply rounded-lg px-3.5 py-1.5 text-xs font-medium text-zinc-400 transition duration-150;
+    @apply rounded-md px-3.5 py-1.5 text-xs font-medium text-zinc-400 transition duration-150;
   }
 
   .eg-segmented-item:hover:not(:disabled) {
@@ -355,26 +355,24 @@
     border-color: rgba(34, 197, 94, 0.45);
   }
 
-  /* ——— Ice-red liquid-glass hover (applied over all UI components) ——— */
+  /* ——— Subtle hover (less AI slop) ——— */
   .eg-hover-red:hover {
     background: var(--eg-accent-glass) !important;
     border-color: var(--eg-accent-glow) !important;
     box-shadow:
       0 0 0 1px var(--eg-accent-glow),
-      0 8px 24px var(--eg-accent-soft),
-      inset 0 1px 0 rgba(255, 255, 255, 0.08);
-    backdrop-filter: blur(20px) saturate(180%);
-    -webkit-backdrop-filter: blur(20px) saturate(180%);
+      0 4px 12px var(--eg-accent-soft);
+    backdrop-filter: blur(12px) saturate(140%);
+    -webkit-backdrop-filter: blur(12px) saturate(140%);
   }
 
   .eg-card-hover:hover {
     border-color: var(--eg-accent-glow);
     box-shadow:
       0 0 0 1px var(--eg-accent-glow),
-      0 12px 32px rgba(0, 0, 0, 0.45),
-      inset 0 1px 0 rgba(255, 255, 255, 0.06);
-    backdrop-filter: blur(24px) saturate(170%);
-    -webkit-backdrop-filter: blur(24px) saturate(170%);
+      0 6px 20px rgba(0, 0, 0, 0.35);
+    backdrop-filter: blur(16px) saturate(130%);
+    -webkit-backdrop-filter: blur(16px) saturate(130%);
   }
 
   /* Segmented control active state → ice red */
@@ -384,30 +382,30 @@
     border-color: var(--eg-accent-glow);
     color: #fff;
     box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.12),
+      inset 0 1px 0 rgba(255, 255, 255, 0.1),
       0 0 0 1px var(--eg-accent-glow),
-      0 4px 12px var(--eg-accent-soft);
+      0 2px 8px var(--eg-accent-soft);
   }
 
   /* Glass button ice-red hover */
   .eg-btn-glass-red {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl px-3.5 py-2 text-sm font-medium
+    @apply inline-flex items-center justify-center gap-2 rounded-md px-3.5 py-2 text-sm font-medium
       transition duration-150 select-none active:scale-[0.97];
-    background: rgba(255, 255, 255, 0.06);
-    border: 1px solid rgba(255, 255, 255, 0.10);
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.09);
     color: #fff;
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
   }
   .eg-btn-glass-red:hover {
     background: var(--eg-accent-glass);
     border-color: var(--eg-accent-glow);
     box-shadow:
       0 0 0 1px var(--eg-accent-glow),
-      0 8px 24px var(--eg-accent-soft);
-    backdrop-filter: blur(20px) saturate(180%);
-    -webkit-backdrop-filter: blur(20px) saturate(180%);
+      0 4px 12px var(--eg-accent-soft);
+    backdrop-filter: blur(12px) saturate(150%);
+    -webkit-backdrop-filter: blur(12px) saturate(150%);
   }
 }
 
@@ -448,35 +446,36 @@
     opacity 0.28s cubic-bezier(0.32, 0.72, 0, 1);
 }
 
-/* Header button hover - glassmorphism blur effect */
+/* Header button hover - refined */
 .eg-header-btn {
   @apply transition-all duration-150;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
 }
 .eg-header-btn:hover {
   background: var(--eg-accent-glass);
   border-color: var(--eg-accent-glow);
   box-shadow:
     0 0 0 1px var(--eg-accent-glow),
-    0 8px 24px var(--eg-accent-soft);
-  backdrop-filter: blur(20px) saturate(180%);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
+    0 4px 12px var(--eg-accent-soft);
+  backdrop-filter: blur(12px) saturate(150%);
+  -webkit-backdrop-filter: blur(12px) saturate(150%);
 }
 .eg-header-btn:focus-visible {
   outline: 2px solid rgba(52, 211, 153, 0.75);
   outline-offset: 2px;
 }
 
-/* Segmented items in header - enhanced hover */
+/* Segmented items in header - refined hover */
 .eg-segmented-header .eg-segmented-item {
   @apply transition-all duration-150;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
 }
 .eg-segmented-header .eg-segmented-item:hover:not(:disabled):not(.is-active) {
   background: var(--eg-accent-glass);
@@ -484,9 +483,18 @@
   color: #fff;
   box-shadow:
     0 0 0 1px var(--eg-accent-glow),
-    0 4px 12px var(--eg-accent-soft);
-  backdrop-filter: blur(16px) saturate(170%);
-  -webkit-backdrop-filter: blur(16px) saturate(170%);
+    0 2px 8px var(--eg-accent-soft);
+  backdrop-filter: blur(10px) saturate(140%);
+  -webkit-backdrop-filter: blur(10px) saturate(140%);
+}
+
+.eg-icon-btn {
+  @apply inline-flex h-8 w-8 items-center justify-center rounded-md text-zinc-400
+    transition duration-150 active:scale-90;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
 }
 
 .pending-bottom-enter-from,

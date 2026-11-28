@@ -31,7 +31,7 @@
 
         <!-- Form (left / mobile-first stacked) — Preview (right / desktop side-by-side) -->
         <div ref="paneContainer" class="relative flex min-h-0 flex-1 min-w-0 flex-col lg:flex-row" :style="dividerStyle">
-          <form id="post-editor-form" @submit.prevent="handleSubmit" class="flex-1 min-w-0 overflow-y-auto" :class="{ 'lg:w-full': !previewOpen }">
+          <form id="post-editor-form" @submit.prevent="handleSubmit" class="flex-1 min-h-0 min-w-0 overflow-y-auto" :class="{ 'lg:w-full': !previewOpen }">
             <div class="mx-auto w-full max-w-xl space-y-6 px-4 py-6 sm:px-6 lg:max-w-none lg:px-0 lg:py-0">
               <ScheduleSection :form="form" :readonly="reviewMode && !editing" />
               <ClassificationSection :form="form" :topics="topics" :readonly="reviewMode && !editing" />
@@ -63,7 +63,7 @@
 
           <PostPreview
             v-if="previewOpen"
-            class="flex-1 min-w-0 overflow-y-auto"
+            class="flex-1 min-h-0 min-w-0 overflow-y-auto"
             :form="form"
             :selected-topic="selectedTopic"
             :preview-caption="previewCaption"

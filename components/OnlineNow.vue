@@ -10,11 +10,12 @@
         class="pointer-events-auto flex items-center gap-2.5 rounded-lg border border-[var(--eg-border)] bg-black/70 backdrop-blur-md px-2.5 py-1.5 text-xs shadow-lg transition hover:bg-black/80"
         :class="{ 'ring-1 ring-[var(--eg-accent)]': u.activity !== 'idle' }"
       >
-        <img
-          :src="u.avatar || '/EG-Logo.webp'"
-          :alt="u.name"
-          class="h-6 w-6 rounded-full border border-white/10 object-cover shrink-0"
-        />
+        <span
+          class="flex h-6 w-6 items-center justify-center rounded-full border border-white/10 text-[10px] font-bold shrink-0"
+          :style="{ background: avatarColor(u.email || u.name || 'u'), color: '#fff' }"
+        >
+          {{ initials(u.name) }}
+        </span>
         <span class="shrink-0 truncate max-w-[150px] text-white">{{ u.name }}</span>
         <span
           v-if="u.activity !== 'idle'"
@@ -37,6 +38,26 @@ import { computed } from 'vue'
 import { usePresence } from '~/composables/usePresence'
 
 const { users, onlineCount } = usePresence()
+
+function initials(name: string): string {
+  return (name || 'You')
+    .split(' ')
+    .map((p) => p[0])
+    .join('')
+    .toUpperCase()
+    .slice(0, 2) || '?'
+}
+
+function avatarColor(seed: string): string {
+  const colors = [
+    '#ff6b6b', '#4ade80', '#3b82f6', '#f59e0b', '#ec4899', '#8b5cf6', '#14b8a6', '#fb923c',
+  ]
+  let hash = 0
+  for (let i = 0; i < seed.length; i++) {
+    hash = ((hash << 5) - hash + seed.charCodeAt(i)) | 0
+  }
+  return colors[Math.abs(hash) % colors.length] ?? colors[0]!
+}
 
 function activityLabel(a: string): string {
   const map: Record<string, string> = {
