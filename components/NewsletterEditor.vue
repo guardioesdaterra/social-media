@@ -19,7 +19,7 @@
 
         <!-- Form (left / mobile-first stacked) — Preview (right / desktop side-by-side) -->
         <div ref="paneContainer" class="relative flex flex-col h-full min-w-0 lg:flex-row" :style="dividerStyle">
-          <form id="newsletter-editor-form" @submit.prevent="handleSubmit" class="flex-1 min-w-0 overflow-y-auto" :class="{ 'lg:w-full': !previewOpen }">
+          <form id="newsletter-editor-form" @submit.prevent="handleSubmit" class="flex-1 min-h-0 min-w-0 overflow-y-auto" :class="{ 'lg:w-full': !previewOpen }">
             <div class="mx-auto w-full max-w-xl space-y-6 px-4 py-6 sm:px-6 lg:max-w-none lg:px-0 lg:py-0">
               <DetailsSection :form="form" />
               <BodySection :form="form" />
@@ -38,7 +38,7 @@
 
           <NewsletterPreview
             v-if="previewOpen"
-            class="flex-1 min-w-0 overflow-y-auto"
+            class="flex-1 min-h-0 min-w-0 overflow-y-auto"
             :form="form"
             @hide-preview="previewOpen = false"
           />
@@ -103,7 +103,7 @@ const form = reactive<NewsletterForm>({
 })
 
 const saving = ref(false)
-const previewOpen = ref(true)
+const previewOpen = ref(typeof window === 'undefined' || window.innerWidth >= 1024)
 const resizing = ref(false)
 const paneContainer = ref<HTMLElement | null>(null)
 const paneWidth = ref(58)
