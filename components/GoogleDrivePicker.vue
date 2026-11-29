@@ -554,6 +554,18 @@ async function initialize() {
   if (seq !== requestSeq) return
   busy.value = false
   if (!token) {
+    // Local cache empty: force a server-side refresh via the google-token edge
+    // function (stored token → Google refresh). This covers session restores
+    // where provider_token was dropped from the persisted session.
+    try {
+      token = await ensureAccessToken({ force: true })
+    } catch {
+      token = null
+    }
+    if (seq !== requestSeq) return
+    busy.value = false
+  }
+  if (!token) {
     showSignIn.value = true
     return
   }

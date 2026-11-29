@@ -215,6 +215,31 @@ export function useSupabaseAuth() {
       if (error) throw error
       session.value = (await supabase.auth.getSession()).data.session
       await evaluateGate()
+      // Persist Google provider tokens server-side so the google-token edge
+      // function can serve them after the session is restored (Supabase drops
+      // provider_token from persisted sessions on refresh).
+      const s = session.value
+      if (s) {
+        const pt = (s as unknown as Record<string, unknown>).provider_token as string | undefined
+        const prt = (s as unknown as Record<string, unknown>).provider_refresh_token as string | undefined
+        if (pt || prt) {
+          void fetch(edgeFunctionUrl('store-provider-token'), {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${s.access_token}`,
+              Origin: window.location.origin,
+            },
+            body: JSON.stringify({
+              provider_token: pt ?? null,
+              provider_refresh_token: prt ?? null,
+              expires_in: 3600,
+            }),
+          }).catch(() => {
+            // Non-fatal — local cache via useGoogleDrive still works this session.
+          })
+        }
+      }
       return phase.value === 'manager'
     } catch (err) {
       console.error('[auth] exchangeCodeForSession', err)

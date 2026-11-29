@@ -7,7 +7,7 @@
 import { useSupabaseAuth } from '~/composables/useSupabaseAuth'
 import { edgeFunctionUrl } from '~/lib/supabase'
 import { isMock } from '~/lib/mock'
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 
 const GOOGLE_DRIVE_API = 'https://www.googleapis.com/drive/v3'
 
@@ -157,7 +157,12 @@ export function useGoogleDrive() {
    */
   function captureSessionToken(): void {
     const s = session.value as unknown as
-      | { provider_token?: string | null; user?: { identities?: unknown[] } }
+      | {
+          provider_token?: string | null
+          access_token?: string | null
+          provider_refresh_token?: string | null
+          user?: { identities?: unknown[] }
+        }
       | null
     if (!s) return
     const identityToken = ((s.user?.identities ?? []) as Array<{ provider?: string; identity_data?: { provider_token?: string } }>)
@@ -166,6 +171,23 @@ export function useGoogleDrive() {
     const token = s.provider_token || identityToken || null
     if (token && cachedToken?.token !== token) {
       writeTokenCache(token, Date.now() + TOKEN_TTL_MS)
+      // Persist server-side so google-token can serve it after the local
+      // cache expires or the session is restored without provider_token.
+      void fetch(edgeFunctionUrl('store-provider-token'), {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${s.access_token ?? ''}`,
+          Origin: import.meta.client ? window.location.origin : '',
+        },
+        body: JSON.stringify({
+          provider_token: token,
+          provider_refresh_token: (s as unknown as Record<string, unknown>).provider_refresh_token ?? null,
+          expires_in: 3600,
+        }),
+      }).catch(() => {
+        // Non-fatal — local cache still works for this session.
+      })
     }
   }
 
@@ -438,6 +460,16 @@ export function useGoogleDrive() {
    */
   const hasToken = computed(() => !!getLocalToken())
 
+  // Reactively capture provider_token whenever the session changes (e.g. after
+  // Google OAuth completes or a popup-relayed session is set), so Drive is
+  // ready the first time the picker opens without a manual "Connect" step.
+  watch(
+    () => session.value,
+    () => {
+      captureSessionToken()
+    },
+  )
+
   return {
     loading: computed(() => loading.value),
     error: computed(() => error.value),
@@ -452,6 +484,7 @@ export function useGoogleDrive() {
     searchFiles,
     getAccessToken: getLocalToken,
     clearConnection,
+    captureSessionToken,
     isDownloadableMedia,
     isWorkspaceFile,
   }
