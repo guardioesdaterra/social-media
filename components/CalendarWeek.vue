@@ -11,8 +11,12 @@
         @contextmenu.prevent="onDayContext($event, day)"
         @dragover.prevent="onColDragOver($event, day)"
         @drop="onColDrop($event, day)"
-        :style="{ '--tw-ring-shadow': dragOverCol === day ? '0 0 0 2px var(--eg-accent)' : '0 0 #0000' }"
-      >
+        :style="{
+          '--tw-ring-shadow': dragOverCol === day ? '0 0 0 2px var(--eg-accent)' : '0 0 #0000',
+          boxShadow: focusStyle(day),
+        }"
+        :title="focusTitle(day)"
+>
         <!-- Day header -->
         <div class="flex items-center justify-between mb-2">
           <div>
@@ -71,6 +75,7 @@
 <script setup lang="ts">
 import type { CalendarItem, Topic } from '~/lib/types'
 import type { ContextMenuEntry } from '~/composables/useContextMenu'
+import type { PresenceUser } from '~/composables/usePresence'
 import {
   parseIsoDay,
   addDays,
@@ -79,12 +84,15 @@ import {
 } from '~/lib/calendar'
 import { computed, ref } from 'vue'
 import { itemKindColor, itemKindLabel } from '~/lib/types'
+import { avatarColor } from '~/lib/colors'
 
 const props = defineProps<{
   week: string[]
   itemsByDay: Map<string, CalendarItem[]>
   topics: readonly Topic[]
   selected: string
+  /** Remote users currently focusing each day (keyed by ISO day). */
+  focusedByDay?: Map<string, PresenceUser[]>
 }>()
 
 const emit = defineEmits<{
@@ -168,6 +176,20 @@ function isSelected(iso: string): boolean {
 
 function isToday(iso: string): boolean {
   return iso === todayIso()
+}
+
+function focusStyle(iso: string) {
+  const focusers = props.focusedByDay?.get(iso)
+  if (!focusers?.length) return ''
+  return focusers
+    .map((u, i) => `inset ${i}px ${i}px 0 2px ${avatarColor(u.email || u.name || 'u')}`)
+    .join(', ')
+}
+
+function focusTitle(iso: string): string {
+  const focusers = props.focusedByDay?.get(iso)
+  if (!focusers?.length) return ''
+  return `${focusers.map((u) => u.name).join(', ')} is viewing this day`
 }
 
 /** Drag: item picked up. */

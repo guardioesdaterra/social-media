@@ -24,6 +24,8 @@
           :class="[cellClasses(cell), { 'ring-2 ring-[var(--eg-accent)]': dragOverCell === cell.date }]"
           :aria-label="cell.aria"
           :aria-pressed="cell.date === selected"
+          :title="focusTitle(cell)"
+          :style="focusStyle(cell)"
           @click="emit('select', cell.date)"
           @contextmenu.prevent="onDayContext($event, cell)"
           @dragover.prevent="onCellDragOver($event, cell)"
@@ -82,8 +84,10 @@
 <script setup lang="ts">
 import type { CalendarItem, Topic } from '~/lib/types'
 import type { ContextMenuEntry } from '~/composables/useContextMenu'
+import type { PresenceUser } from '~/composables/usePresence'
 import { DOW_FULL, DOW_SHORT, MONTHS, itemKindColor, itemKindLabel } from '~/lib/types'
 import { buildMonthGrid, monthLabel, todayIso, parseIsoDay, toIsoDay, dayLabel, daysInMonth } from '~/lib/calendar'
+import { avatarColor } from '~/lib/colors'
 import { computed, reactive, ref, toRefs, watch } from 'vue'
 
 const props = defineProps<{
@@ -91,6 +95,8 @@ const props = defineProps<{
   selected: string
   itemsByDay: Map<string, CalendarItem[]>
   topics: readonly Topic[]
+  /** Remote users currently focusing each day (keyed by ISO day). */
+  focusedByDay?: Map<string, PresenceUser[]>
 }>()
 
 type CalendarMonthEmits = {
@@ -207,6 +213,21 @@ function cellClasses(cell: CellView) {
     'hover:bg-white/[0.06]': true,
     'cursor-pointer': true,
   }
+}
+
+function focusStyle(cell: CellView) {
+  const focusers = props.focusedByDay?.get(cell.date)
+  if (!focusers?.length) return {}
+  const shadows = focusers
+    .map((u, i) => `inset ${i}px ${i}px 0 2px ${avatarColor(u.email || u.name || 'u')}`)
+    .join(', ')
+  return { boxShadow: shadows }
+}
+
+function focusTitle(cell: CellView): string {
+  const focusers = props.focusedByDay?.get(cell.date)
+  if (!focusers?.length) return ''
+  return `${focusers.map((u) => u.name).join(', ')} is viewing this day`
 }
 
 function dayNumberClass(cell: CellView) {

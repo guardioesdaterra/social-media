@@ -433,19 +433,58 @@
   opacity: 0;
 }
 
-/* Pending bottom sheet transitions */
-.pending-bottom-enter-active,
-.pending-bottom-leave-active {
-  transition: opacity 0.28s cubic-bezier(0.32, 0.72, 0, 1);
+/* Review modal transitions */
+.review-modal-enter-active,
+.review-modal-leave-active {
+  transition: opacity 0.25s ease;
 }
 
-.pending-bottom-enter-active .eg-sheet-enter,
-.pending-bottom-leave-active .eg-sheet-enter {
-  transition:
-    transform 0.32s cubic-bezier(0.32, 0.72, 0, 1),
-    opacity 0.28s cubic-bezier(0.32, 0.72, 0, 1);
+.review-modal-enter-from,
+.review-modal-leave-to {
+  opacity: 0;
 }
 
+.review-modal-enter-from .backdrop,
+.review-modal-leave-to .backdrop {
+  opacity: 0;
+}
+
+.review-modal-enter-to .backdrop,
+.review-modal-leave-from .backdrop {
+  opacity: 1;
+}
+
+.sheet {
+  transition: transform 0.35s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.25s ease;
+}
+
+/* Mobile: slide up from bottom */
+.review-modal-enter-from .sheet,
+.review-modal-leave-to .sheet {
+  transform: translateY(100%);
+  opacity: 0;
+}
+
+.review-modal-enter-to .sheet,
+.review-modal-leave-from .sheet {
+  transform: translateY(0);
+  opacity: 1;
+}
+
+/* Desktop: scale up from center */
+@media (min-width: 640px) {
+  .review-modal-enter-from .sheet,
+  .review-modal-leave-to .sheet {
+    transform: translate(-50%, -50%) scale(0.94);
+    opacity: 0;
+  }
+
+  .review-modal-enter-to .sheet,
+  .review-modal-leave-from .sheet {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 1;
+  }
+}
 /* Header button hover - refined */
 .eg-header-btn {
   @apply transition-all duration-150;
