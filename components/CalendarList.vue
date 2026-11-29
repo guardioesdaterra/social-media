@@ -5,6 +5,8 @@
         <div
           class="flex items-center gap-2 px-3 py-2 border-b border-[var(--eg-border)] bg-white/[0.02] cursor-pointer select-none"
           @click="$emit('select', day)"
+          :style="focusStyle(day)"
+          :title="focusTitle(day)"
         >
           <span class="text-xs font-semibold text-zinc-400 uppercase tracking-wider">
             {{ dayLabel(day) }}
@@ -99,16 +101,20 @@
 
 <script setup lang="ts">
 import type { CalendarItem, CalendarItemPost, PostStatus, Topic } from '~/lib/types'
+import type { PresenceUser } from '~/composables/usePresence'
 import { dayLabel } from '~/lib/calendar'
 import { computed, ref } from 'vue'
 import { itemKindColor, itemKindLabel, statusLabel } from '~/lib/types'
 import { useSupabaseAuth } from '~/composables/useSupabaseAuth'
+import { avatarColor } from '~/lib/colors'
 
 const props = defineProps<{
   itemsByDay: Map<string, CalendarItem[]>
   topics: readonly Topic[]
   selected: string
   emptyText?: string
+  /** Remote users currently focusing each day (keyed by ISO day). */
+  focusedByDay?: Map<string, PresenceUser[]>
 }>()
 
 const emptyMessage = computed(() => props.emptyText ?? 'No items scheduled.')
@@ -189,6 +195,21 @@ function onDragStart(e: DragEvent, item: CalendarItem) {
   e.dataTransfer!.effectAllowed = 'move'
   // Slight opacity fade for the source row
   ;(e.target as HTMLElement).style.opacity = '0.4'
+}
+
+function focusStyle(iso: string) {
+  const focusers = props.focusedByDay?.get(iso)
+  if (!focusers?.length) return {}
+  const shadows = focusers
+    .map((u, i) => `inset ${i}px ${i}px 0 2px ${avatarColor(u.email || u.name || 'u')}`)
+    .join(', ')
+  return { boxShadow: shadows }
+}
+
+function focusTitle(iso: string): string {
+  const focusers = props.focusedByDay?.get(iso)
+  if (!focusers?.length) return ''
+  return `${focusers.map((u) => u.name).join(', ')} is viewing this day`
 }
 
 function onDragEnd(e: DragEvent) {

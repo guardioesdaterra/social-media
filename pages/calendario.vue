@@ -107,6 +107,15 @@
           >
             Review {{ pendingPosts.length }}
           </button>
+
+          <button
+            class="eg-header-btn !px-2.5 !py-1.5 text-xs shrink-0 whitespace-nowrap"
+            :class="{ 'bg-white/10': historyOpen }"
+            @click="historyOpen = !historyOpen"
+            aria-label="Open edit history"
+          >
+            History {{ editions.count }}
+          </button>
         </div>
       </header>
 
@@ -143,6 +152,7 @@
             :selected="cursor"
             :items-by-day="filteredItemsByDay"
             :topics="topics"
+            :focused-by-day="focusedByDay"
             @select="setCursor"
             @cursor="onChildCursor"
             @new-post="onNewPost"
@@ -158,6 +168,7 @@
             :items-by-day="filteredItemsByDay"
             :topics="topics"
             :selected="cursor"
+            :focused-by-day="focusedByDay"
             @select="setCursor"
             @edit-item="openItemEditor"
             @new-post="onNewPost"
@@ -171,6 +182,7 @@
             :items-by-day="filteredItemsByDay"
             :topics="topics"
             :selected="cursor"
+            :focused-by-day="focusedByDay"
             :empty-text="listEmptyText"
             @select="setCursor"
             @edit-item="openItemEditor"
@@ -307,6 +319,9 @@
         @undo="history.undo"
         @redo="history.redo"
       />
+
+      <!-- Edit history panel -->
+      <HistoryPanel :open="historyOpen" @close="historyOpen = false" />
     </div>
   </AuthGate>
 </template>
@@ -329,21 +344,30 @@ import PostEditor from '~/components/PostEditor.vue'
 import NewsletterEditor from '~/components/NewsletterEditor.vue'
 import SiteUpdateEditor from '~/components/SiteUpdateEditor.vue'
 import PendingPostsBottom from '~/components/PendingPostsBottom.vue'
+import HistoryPanel from '~/components/HistoryPanel.vue'
 import { useHistory } from '~/composables/useHistory'
+import { usePresence } from '~/composables/usePresence'
+import { useEditionsHistory } from '~/composables/useEditionsHistory'
+import type { EditionAction, EditionKind } from '~/composables/useEditionsHistory'
 import { useComments } from '~/composables/useComments'
+import { avatarColor } from '~/lib/colors'
 
 const { width } = useWindowSize()
 const isDesktop = computed(() => width.value >= 1024)
 
 const calendar = useCalendar()
+const presence = usePresence()
+const focusedByDay = computed(() => presence.remoteFocus.value)
 const newsletters = useNewsletters()
 const siteUpdates = useSiteUpdates()
 const auth = useSupabaseAuth()
 const toast = useToast()
 const history = useHistory()
+const editions = useEditionsHistory()
 const { openDrawer } = useComments()
 
 const pendingPostsOpen = ref(false)
+const historyOpen = ref(false)
 
 const pendingPosts = computed(() =>
   posts.value.filter((p) => p.status === 'planned' || p.status === 'production'),
@@ -357,7 +381,6 @@ const {
   loadError: calendarLoadError,
   load: loadCalendar,
   save,
-  deletePost,
   connectRealtime: connectCalendarRealtime,
   ensureRealtime: ensureCalendarRealtime,
   init: initCalendar,
@@ -549,11 +572,13 @@ const itemStats = computed(() => {
 
 function setCursor(day: string) {
   cursor.value = day
+  presence.setFocusDay(day)
   if (!isDesktop.value) showSheet.value = true
 }
 
 function onChildCursor(iso: string) {
   cursor.value = iso
+  presence.setFocusDay(iso)
 }
 
 function onNewPost(day: string) {
@@ -578,16 +603,19 @@ function onNewSiteUpdate(day: string) {
 
 function onViewWeek(day: string) {
   cursor.value = day
+  presence.setFocusDay(day)
   view.value = 'week'
 }
 
 function onViewMonth(day: string) {
   cursor.value = day
+  presence.setFocusDay(day)
   view.value = 'month'
 }
 
 /** Open the matching editor for a calendar item kind. */
 function openItemEditor(item: CalendarItem) {
+  presence.setFocusDay(item.day)
   if (item.kind === 'post') {
     editorPost.value = item.post
     editorReviewMode.value = false
@@ -606,8 +634,22 @@ function openItemEditor(item: CalendarItem) {
 /** Move a calendar item to a new day (drag & drop). */
 async function moveCalendarItem(id: string, kind: string, day: string) {
   try {
-    await calendar.moveItem(id, kind as import('~/lib/types').CalendarItemKind, day)
+    let before: unknown = null
+    if (kind === 'post') before = posts.value.find((p) => p.id === id) ?? null
+    else if (kind === 'newsletter') before = newslettersList.value.find((n) => n.id === id) ?? null
+    else before = siteUpdatesList.value.find((u) => u.id === id) ?? null
+    await calendar.moveItem(id, kind as CalendarItemKind, day)
     toast.success('Item moved.')
+    const item = before as { title?: string } | null
+    recordEdition({
+      action: 'moved',
+      kind: kind as EditionKind,
+      itemId: id,
+      title: item?.title || '(no title)',
+      day,
+      before,
+      after: before ? { ...(before as Record<string, unknown>), day } : null,
+    })
   } catch (err: any) {
     toast.error(err?.message || 'Could not move item.')
   }
@@ -617,6 +659,28 @@ async function onSignOut() {
   await auth.signOut()
   toast.info('Signed out.')
   await navigateTo('/login')
+}
+
+function recordEdition(input: {
+  action: EditionAction
+  kind: EditionKind
+  itemId: string
+  title: string
+  day: string | null
+  before: unknown
+  after: unknown
+}): void {
+  const m = auth.manager.value
+  const email = m?.email || auth.session.value?.user.email || ''
+  const name = m?.name || auth.session.value?.user.user_metadata?.full_name || email || 'You'
+  editions.record({
+    userId: email || crypto.randomUUID(),
+    userName: name,
+    userEmail: email,
+    userColor: avatarColor(email || name || 'u'),
+    ...input,
+    at: Date.now(),
+  })
 }
 
 function closeSheet() {
@@ -635,11 +699,14 @@ function shift(delta: number) {
   while (m < 1) { m += 12; y -= 1 }
   while (m > 12) { m -= 12; y += 1 }
   const d = Math.min(p.day, daysInMonth(y, m))
-  cursor.value = `${String(y).padStart(4, '0')}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`
+  const next = `${String(y).padStart(4, '0')}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`
+  cursor.value = next
+  presence.setFocusDay(next)
 }
 
 function goToday() {
   cursor.value = todayIso()
+  presence.setFocusDay(todayIso())
 }
 
 function navDisabled(delta: number): boolean {
@@ -676,28 +743,72 @@ function onCreate(kind: CalendarItemKind) {
 
 async function savePost(draft: any) {
   try {
-    await calendar.save({ action: 'upsert_post', post: draft })
+    const before = draft.id ? posts.value.find((p) => p.id === draft.id) ?? null : null
+    const result = await calendar.save({ action: 'upsert_post', post: draft })
     toast.success('Post saved.')
     editorOpen.value = false
     editorReviewMode.value = false
+    recordEdition({
+      action: (draft.id ? 'updated' : 'created') as EditionAction,
+      kind: 'post',
+      itemId: result.post?.id ?? draft.id,
+      title: result.post?.title ?? draft.title ?? '(no title)',
+      day: draft.day,
+      before,
+      after: result.post ?? null,
+    })
   } catch (err: any) {
     toast.error(err?.message || 'Could not save post.')
   }
 }
 
+async function deletePost(id: string) {
+  const post = posts.value.find((p) => p.id === id)
+  await calendar.deletePost(id)
+  recordEdition({
+    action: 'deleted',
+    kind: 'post',
+    itemId: id,
+    title: post?.title || '(no title)',
+    day: post?.day ?? null,
+    before: post ?? null,
+    after: null,
+  })
+}
+
 async function saveTopic(topic: any) {
   try {
-    await calendar.save({ action: 'upsert_topic', topic })
+    const before = topics.value.find((t) => t.key === topic.key) ?? null
+    const result = await calendar.save({ action: 'upsert_topic', topic })
     toast.success('Topic saved.')
+    recordEdition({
+      action: before ? 'updated' : 'created',
+      kind: 'topic',
+      itemId: result.topic?.key ?? topic.key,
+      title: result.topic?.label ?? topic.label,
+      day: null,
+      before,
+      after: result.topic ?? null,
+    })
   } catch (err: any) {
     toast.error(err?.message || 'Could not save topic.')
   }
 }
 
 async function deleteTopic(key: string) {
+  const topic = topics.value.find((t) => t.key === key)
   try {
     await calendar.save({ action: 'delete_topic', key })
     toast.success('Topic deleted.')
+    recordEdition({
+      action: 'deleted',
+      kind: 'topic',
+      itemId: key,
+      title: topic?.label || key,
+      day: null,
+      before: topic ?? null,
+      after: null,
+    })
   } catch (err: any) {
     toast.error(err?.message || 'Could not delete topic.')
   }
@@ -707,6 +818,15 @@ async function reorderTopics(items: any[]) {
   try {
     await calendar.save({ action: 'reorder_topics', items })
     toast.success('Topics reordered.')
+    recordEdition({
+      action: 'updated',
+      kind: 'topic',
+      itemId: 'topics',
+      title: 'Topics',
+      day: null,
+      before: [...topics.value].map((t) => ({ key: t.key, sort: t.sort })),
+      after: items,
+    })
   } catch (err: any) {
     toast.error(err?.message || 'Could not reorder topics.')
   }
@@ -716,6 +836,15 @@ async function setAttention(items: any[]) {
   try {
     await calendar.save({ action: 'set_attention', items })
     toast.success('Attention list updated.')
+    recordEdition({
+      action: 'updated',
+      kind: 'topic',
+      itemId: 'attention',
+      title: 'Attention list',
+      day: null,
+      before: [...topics.value].map((t) => ({ key: t.key, attention_rank: t.attention_rank })),
+      after: items,
+    })
   } catch (err: any) {
     toast.error(err?.message || 'Could not update attention list.')
   }
@@ -723,18 +852,39 @@ async function setAttention(items: any[]) {
 
 async function saveNewsletter(draft: any) {
   try {
-    await saveNewsletterStore({ action: 'upsert_newsletter', newsletter: draft })
+    const before = newslettersList.value.find((n) => n.id === draft.id) ?? null
+    const result = await saveNewsletterStore({ action: 'upsert_newsletter', newsletter: draft })
+    const newsletterRow = result?.newsletter ?? null
     toast.success('Newsletter saved.')
     newsletterEditorOpen.value = false
+    recordEdition({
+      action: (draft.id ? 'updated' : 'created') as EditionAction,
+      kind: 'newsletter',
+      itemId: newsletterRow?.id ?? draft.id,
+      title: newsletterRow?.title || draft.title || '(no title)',
+      day: draft.scheduled_at ? String(draft.scheduled_at).slice(0, 10) : null,
+      before,
+      after: newsletterRow,
+    })
   } catch (err: any) {
     toast.error(err?.message || 'Could not save newsletter.')
   }
 }
 
 async function deleteNewsletter(id: string) {
+  const newsletter = newslettersList.value.find((n) => n.id === id)
   try {
     await deleteNewsletterStore(id)
     toast.success('Newsletter deleted.')
+    recordEdition({
+      action: 'deleted',
+      kind: 'newsletter',
+      itemId: id,
+      title: newsletter?.title || '(no title)',
+      day: newsletter?.scheduled_at ? String(newsletter.scheduled_at).slice(0, 10) : null,
+      before: newsletter ?? null,
+      after: null,
+    })
   } catch (err: any) {
     toast.error(err?.message || 'Could not delete newsletter.')
   }
@@ -742,18 +892,39 @@ async function deleteNewsletter(id: string) {
 
 async function saveSiteUpdate(draft: any) {
   try {
-    await saveSiteUpdateStore({ action: 'upsert_site_update', site_update: draft })
+    const before = siteUpdatesList.value.find((u) => u.id === draft.id) ?? null
+    const result = await saveSiteUpdateStore({ action: 'upsert_site_update', site_update: draft })
+    const siteRow = result?.site_update ?? null
     toast.success('Site update saved.')
     siteUpdateEditorOpen.value = false
+    recordEdition({
+      action: (draft.id ? 'updated' : 'created') as EditionAction,
+      kind: 'site_update',
+      itemId: siteRow?.id ?? draft.id,
+      title: siteRow?.title || draft.title || '(no title)',
+      day: draft.published_at ? String(draft.published_at).slice(0, 10) : null,
+      before,
+      after: siteRow,
+    })
   } catch (err: any) {
     toast.error(err?.message || 'Could not save site update.')
   }
 }
 
 async function deleteSiteUpdate(id: string) {
+  const update = siteUpdatesList.value.find((u) => u.id === id)
   try {
     await deleteSiteUpdate(id)
     toast.success('Site update deleted.')
+    recordEdition({
+      action: 'deleted',
+      kind: 'site_update',
+      itemId: id,
+      title: update?.title || '(no title)',
+      day: update?.published_at ? String(update.published_at).slice(0, 10) : null,
+      before: update ?? null,
+      after: null,
+    })
   } catch (err: any) {
     toast.error(err?.message || 'Could not delete site update.')
   }
@@ -776,6 +947,15 @@ async function approvePost(post: CalendarPost) {
       undo: () => void calendar.save({ action: 'upsert_post', post: { ...post, status: prev } as PostDraft }),
       redo: () => void calendar.save({ action: 'upsert_post', post: draft }),
     })
+    recordEdition({
+      action: 'approved',
+      kind: 'post',
+      itemId: post.id,
+      title: post.title || post.id,
+      day: post.day,
+      before: { status: prev },
+      after: { status: next },
+    })
     toast.success(`Approved "${post.title || post.id}".`)
   } catch (err: any) {
     toast.error(err?.message || `Could not approve "${post.title || post.id}".`)
@@ -795,6 +975,15 @@ async function declinePost(post: CalendarPost) {
       execute: () => void calendar.save({ action: 'upsert_post', post: draft }),
       undo: () => void calendar.save({ action: 'upsert_post', post: { ...post, status: prev } as PostDraft }),
       redo: () => void calendar.save({ action: 'upsert_post', post: draft }),
+    })
+    recordEdition({
+      action: 'declined',
+      kind: 'post',
+      itemId: post.id,
+      title: post.title || post.id,
+      day: post.day,
+      before: { status: prev },
+      after: { status: next },
     })
     toast.info(`Returned "${post.title || post.id}" to planned.`)
   } catch (err: any) {

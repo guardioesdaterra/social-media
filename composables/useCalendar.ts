@@ -10,6 +10,9 @@ import type {
 import { useSupabase, edgeFunctionUrl } from '~/lib/supabase'
 import { isMock, useMockCalendar } from '~/lib/mock'
 import { ref, computed, watch, readonly } from 'vue'
+import { useEditionsHistory } from '~/composables/useEditionsHistory'
+import { usePresence } from '~/composables/usePresence'
+import { avatarColor } from '~/lib/colors'
 
 /**
  * Reactive editorial-calendar store.
@@ -39,6 +42,8 @@ export function useCalendar() {
   const mCalendar = useMockCalendar()
   const toast = useToast()
   const { session } = useSupabaseAuth()
+  const history = useEditionsHistory()
+  const presence = usePresence()
 
   const byDay = computed(() => {
     const map = new Map<string, CalendarPost[]>()
@@ -85,6 +90,41 @@ export function useCalendar() {
     }
     return { total, withImage, withVideo, days, byFormat, byTopic, byStatus }
   })
+
+  function myEmail(): string {
+    return session.value?.user.email ?? ''
+  }
+
+  function recordEdition(
+    action: EditionAction,
+    kind: EditionKind,
+    input: {
+      itemId: string
+      title: string
+      day: string | null
+      before: unknown
+      after: unknown
+      at: number
+      updatedBy: string
+    },
+  ): void {
+    if (input.updatedBy === myEmail()) return
+    const u = [...presence.users.value.values()].find((p) => p.email === input.updatedBy)
+    history.record({
+      userId: input.updatedBy || crypto.randomUUID(),
+      userName: u?.name || input.updatedBy || 'Unknown',
+      userEmail: input.updatedBy || '',
+      userColor: avatarColor(input.updatedBy || u?.name || 'Unknown'),
+      action,
+      kind,
+      itemId: input.itemId,
+      title: input.title,
+      day: input.day,
+      before: input.before,
+      after: input.after,
+      at: input.at,
+    })
+  }
 
   async function authHeaders(): Promise<Record<string, string>> {
     const token = (await supabase.auth.getSession()).data.session?.access_token
@@ -254,10 +294,31 @@ export function useCalendar() {
         (payload) => {
           const row = payload.new as CalendarPost | undefined
           if (!row?.day) return
-          if (payload.eventType === 'DELETE') {
+          const et = String(payload.eventType)
+          if (et === 'DELETE') {
+            const old = payload.old as CalendarPost | undefined
+            recordEdition('deleted', 'post', {
+              itemId: row.id,
+              title: row.title || '(no title)',
+              day: row.day,
+              before: old ?? null,
+              after: null,
+              at: Date.parse(String(row.updated_at)) || Date.now(),
+              updatedBy: row.updated_by || '',
+            })
             posts.value = posts.value.filter((p) => p.id !== row.id)
             return
           }
+          const old = payload.old as CalendarPost | undefined
+          recordEdition((et === 'INSERT' ? 'created' : 'updated') as EditionAction, 'post', {
+            itemId: row.id,
+            title: row.title || '(no title)',
+            day: row.day,
+            before: old ?? null,
+            after: row,
+            at: Date.parse(String(row.updated_at)) || Date.now(),
+            updatedBy: row.updated_by || '',
+          })
           replacePost(row)
           lastSync.value = new Date()
           realtimeStatus.value = 'live'
@@ -269,10 +330,31 @@ export function useCalendar() {
         (payload) => {
           const row = payload.new as Topic | undefined
           if (!row?.key) return
-          if (payload.eventType === 'DELETE') {
+          const et = String(payload.eventType)
+          if (et === 'DELETE') {
+            const old = payload.old as Topic | undefined
+            recordEdition('deleted', 'topic', {
+              itemId: row.key,
+              title: row.label || row.key,
+              day: null,
+              before: old ?? null,
+              after: null,
+              at: Date.parse(String(row.updated_at)) || Date.now(),
+              updatedBy: row.updated_by || '',
+            })
             topics.value = topics.value.filter((t) => t.key !== row.key)
             return
           }
+          const old = payload.old as Topic | undefined
+          recordEdition((et === 'INSERT' ? 'created' : 'updated') as EditionAction, 'topic', {
+            itemId: row.key,
+            title: row.label || row.key,
+            day: null,
+            before: old ?? null,
+            after: row,
+            at: Date.parse(String(row.updated_at)) || Date.now(),
+            updatedBy: row.updated_by || '',
+          })
           replaceTopic(row)
           lastSync.value = new Date()
         },

@@ -16,7 +16,13 @@
         >
           {{ initials(u.name) }}
         </span>
-        <span class="shrink-0 truncate max-w-[150px] text-white">{{ u.name }}</span>
+        <span class="shrink-0 truncate max-w-[130px] text-white">{{ u.name }}</span>
+        <span
+          v-if="u.instances > 1"
+          class="ml-auto shrink-0 rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-medium text-zinc-200 whitespace-nowrap"
+        >
+          {{ u.instances }}x
+        </span>
         <span
           v-if="u.activity !== 'idle'"
           class="ml-auto shrink-0 rounded bg-[var(--eg-accent)]/20 px-1.5 py-0.5 text-[10px] font-medium text-[var(--eg-accent)] whitespace-nowrap animate-pulse"
@@ -36,28 +42,9 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { usePresence } from '~/composables/usePresence'
+import { avatarColor, initials } from '~/lib/colors'
 
 const { users, onlineCount } = usePresence()
-
-function initials(name: string): string {
-  return (name || 'You')
-    .split(' ')
-    .map((p) => p[0])
-    .join('')
-    .toUpperCase()
-    .slice(0, 2) || '?'
-}
-
-function avatarColor(seed: string): string {
-  const colors = [
-    '#ff6b6b', '#4ade80', '#3b82f6', '#f59e0b', '#ec4899', '#8b5cf6', '#14b8a6', '#fb923c',
-  ]
-  let hash = 0
-  for (let i = 0; i < seed.length; i++) {
-    hash = ((hash << 5) - hash + seed.charCodeAt(i)) | 0
-  }
-  return colors[Math.abs(hash) % colors.length] ?? colors[0]!
-}
 
 function activityLabel(a: string): string {
   const map: Record<string, string> = {
