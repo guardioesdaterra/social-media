@@ -31,7 +31,7 @@
 
         <!-- Form (left / mobile-first stacked) — Preview (right / desktop side-by-side) -->
         <div ref="paneContainer" class="relative flex min-h-0 flex-1 min-w-0 flex-col lg:flex-row" :style="dividerStyle">
-          <form id="post-editor-form" @submit.prevent="handleSubmit" class="flex-1 min-h-0 min-w-0 overflow-y-auto" :class="{ 'lg:w-full': !previewOpen }">
+          <form id="post-editor-form" @submit.prevent="handleSubmit" class="flex-1 min-h-0 min-w-0 overflow-y-auto overscroll-contain" :class="{ 'lg:w-full': !previewOpen, 'max-lg:hidden': previewOpen }">
             <div class="mx-auto w-full max-w-xl space-y-6 px-4 py-6 sm:px-6 lg:max-w-none lg:px-0 lg:py-0">
               <ScheduleSection :form="form" :readonly="reviewMode && !editing" />
               <ClassificationSection :form="form" :topics="topics" :readonly="reviewMode && !editing" />
@@ -117,6 +117,7 @@ import { formatBytes, downloadDataUrl, fileToDataUrl, slugify } from '~/lib/imag
 import { MAX_IMAGE_BYTES, MAX_VIDEO_BYTES, MAX_CAROUSEL_IMAGES } from '~/lib/constants'
 import { useSupabaseAuth } from '~/composables/useSupabaseAuth'
 import { useToast } from '~/composables/useToast'
+import { useModalShell } from '~/composables/useModalShell'
 import { computed, reactive, ref, watch } from 'vue'
 import type { MediaState, MediaSource, PostForm } from './post-editor/types'
 import GoogleDrivePicker from '~/components/GoogleDrivePicker.vue'
@@ -155,6 +156,8 @@ const editing = ref(false)
 const dividerStyle = computed(() => ({ '--pane-width': `${paneWidth.value}%` }))
 
 function close() { emit('update:open', false) }
+// Escape closes the editor, and the page behind it can't scroll while it's open.
+useModalShell(computed(() => props.open), close)
 watch(() => props.open, (open) => { if (open) { resetForm(); editing.value = false } })
 
 // Only a Carousel holds several images: switching away keeps the cover slide.

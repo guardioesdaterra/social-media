@@ -2,25 +2,34 @@
   <AuthGate>
     <div class="flex min-h-0 flex-1 flex-col">
       <!-- Toolbar -->
-      <header class="flex flex-wrap items-center justify-between gap-2 rounded-xl p-3 sm:gap-3 sm:p-4 border border-[var(--eg-border)] bg-black/60 backdrop-blur-lg backdrop-saturate-120 sticky top-0 z-20 shadow-lg eg-card-hover">
+      <header class="flex flex-wrap items-center justify-between gap-2 rounded-xl p-2 sm:gap-3 sm:p-4 border border-[var(--eg-border)] bg-black/60 backdrop-blur-lg backdrop-saturate-120 sticky top-0 z-20 shadow-lg eg-card-hover">
         <div class="flex items-center gap-2 shrink-0">
           <button
-            class="eg-header-btn !px-2.5 !py-1.5"
+            class="eg-header-btn !px-2.5 !py-1.5 eg-glow"
             aria-label="Previous month"
             :disabled="navDisabled(-1)"
+            :style="{ '--accent': headerAccent }"
             @click="shift(-1)"
+            @mousemove="trackGlow"
+            @mouseleave="clearGlow"
           >
+            <div class="eg-glow__circle" aria-hidden="true" />
             ‹
           </button>
           <button
-            class="eg-header-btn !px-2.5 !py-1.5"
+            class="eg-header-btn !px-2.5 !py-1.5 eg-glow"
             aria-label="Next month"
             :disabled="navDisabled(1)"
+            :style="{ '--accent': headerAccent }"
             @click="shift(1)"
+            @mousemove="trackGlow"
+            @mouseleave="clearGlow"
           >
+            <div class="eg-glow__circle" aria-hidden="true" />
             ›
           </button>
-          <button class="eg-header-btn !px-2.5 !py-1.5 text-xs font-medium" @click="goToday">
+          <button class="eg-header-btn !px-2.5 !py-1.5 text-xs font-medium eg-glow" :style="{ '--accent': headerAccent }" @click="goToday" @mousemove="trackGlow" @mouseleave="clearGlow">
+            <div class="eg-glow__circle" aria-hidden="true" />
             Today
           </button>
         </div>
@@ -29,91 +38,133 @@
           {{ pageTitle }}
         </h1>
 
-        <div class="flex min-w-0 flex-wrap items-center gap-2 md:flex-nowrap">
-          <div class="flex min-w-0 flex-col items-start gap-1">
-            <label class="text-[11px] text-zinc-500 shrink-0">View</label>
-            <div class="eg-segmented eg-segmented-header w-full flex-nowrap whitespace-nowrap overflow-x-auto min-w-0">
+        <!-- Controls: one horizontally-scrollable strip on phones (wrapping
+             them stacked the toolbar into ~4 rows / 280px of chrome) -->
+        <div class="order-last flex w-full min-w-0 flex-nowrap items-center gap-2 overflow-x-auto pb-1 md:order-none md:w-auto md:flex-wrap md:overflow-x-visible md:pb-0 md:justify-end">
+          <div class="flex shrink-0 flex-col items-start gap-1">
+            <label class="hidden text-[11px] text-zinc-500 shrink-0 md:block">View</label>
+            <div class="eg-segmented eg-segmented-header flex-nowrap whitespace-nowrap">
               <button
-                class="eg-segmented-item shrink-0 whitespace-nowrap"
+                class="eg-segmented-item shrink-0 whitespace-nowrap eg-glow"
                 :class="{ 'is-active': view === 'month' }"
+                :style="{ '--accent': headerAccent }"
                 @click="view = 'month'"
+                @mousemove="trackGlow"
+                @mouseleave="clearGlow"
               >
+                <div class="eg-glow__circle" aria-hidden="true" />
                 Month
               </button>
               <button
-                class="eg-segmented-item shrink-0 whitespace-nowrap"
+                class="eg-segmented-item shrink-0 whitespace-nowrap eg-glow"
                 :class="{ 'is-active': view === 'week' }"
+                :style="{ '--accent': headerAccent }"
                 @click="view = 'week'"
+                @mousemove="trackGlow"
+                @mouseleave="clearGlow"
               >
+                <div class="eg-glow__circle" aria-hidden="true" />
                 Week
               </button>
               <button
-                class="eg-segmented-item shrink-0 whitespace-nowrap"
+                class="eg-segmented-item shrink-0 whitespace-nowrap eg-glow"
                 :class="{ 'is-active': view === 'list' }"
+                :style="{ '--accent': headerAccent }"
                 @click="view = 'list'"
+                @mousemove="trackGlow"
+                @mouseleave="clearGlow"
               >
+                <div class="eg-glow__circle" aria-hidden="true" />
                 List
               </button>
             </div>
           </div>
 
-          <div class="flex min-w-0 flex-col items-start gap-1">
-            <span class="text-[10px] text-zinc-500 shrink-0">Filter</span>
-            <div class="eg-segmented eg-segmented-header w-full flex-nowrap whitespace-nowrap overflow-x-auto min-w-0">
+          <div class="flex shrink-0 flex-col items-start gap-1">
+            <span class="hidden text-[10px] text-zinc-500 shrink-0 md:block">Filter</span>
+            <div class="eg-segmented eg-segmented-header flex-nowrap whitespace-nowrap">
               <button
-                class="eg-segmented-item shrink-0 whitespace-nowrap"
+                class="eg-segmented-item shrink-0 whitespace-nowrap eg-glow"
                 :class="{ 'is-active': filter === 'all' }"
+                :style="{ '--accent': headerAccent }"
                 @click="filter = 'all'"
+                @mousemove="trackGlow"
+                @mouseleave="clearGlow"
               >
+                <div class="eg-glow__circle" aria-hidden="true" />
                 All
               </button>
               <button
-                class="eg-segmented-item shrink-0 whitespace-nowrap"
+                class="eg-segmented-item shrink-0 whitespace-nowrap eg-glow"
                 :class="{ 'is-active': filter === 'posts' }"
+                :style="{ '--accent': headerAccent }"
                 @click="filter = 'posts'"
+                @mousemove="trackGlow"
+                @mouseleave="clearGlow"
               >
+                <div class="eg-glow__circle" aria-hidden="true" />
                 Posts
               </button>
               <button
-                class="eg-segmented-item shrink-0 whitespace-nowrap"
+                class="eg-segmented-item shrink-0 whitespace-nowrap eg-glow"
                 :class="{ 'is-active': filter === 'newsletters' }"
+                :style="{ '--accent': headerAccent }"
                 @click="filter = 'newsletters'"
+                @mousemove="trackGlow"
+                @mouseleave="clearGlow"
               >
+                <div class="eg-glow__circle" aria-hidden="true" />
                 Newsletters
               </button>
               <button
-                class="eg-segmented-item shrink-0 whitespace-nowrap"
+                class="eg-segmented-item shrink-0 whitespace-nowrap eg-glow"
                 :class="{ 'is-active': filter === 'site_updates' }"
+                :style="{ '--accent': headerAccent }"
                 @click="filter = 'site_updates'"
+                @mousemove="trackGlow"
+                @mouseleave="clearGlow"
               >
+                <div class="eg-glow__circle" aria-hidden="true" />
                 Site updates
               </button>
             </div>
           </div>
 
           <button
-            class="eg-header-btn !px-2.5 !py-1.5 text-xs shrink-0 whitespace-nowrap"
+            class="eg-header-btn !px-2.5 !py-1.5 text-xs shrink-0 whitespace-nowrap eg-glow"
             :class="{ 'bg-white/10': panelMode === 'topics' }"
+            :style="{ '--accent': headerAccent }"
             @click="toggleTopics"
+            @mousemove="trackGlow"
+            @mouseleave="clearGlow"
           >
+            <div class="eg-glow__circle" aria-hidden="true" />
             Topics
           </button>
 
           <button
-            class="eg-header-btn !px-2.5 !py-1.5 text-xs shrink-0 whitespace-nowrap"
+            class="eg-header-btn !px-2.5 !py-1.5 text-xs shrink-0 whitespace-nowrap eg-glow"
             :class="{ 'bg-white/10': pendingPostsOpen }"
+            :style="{ '--accent': headerAccent }"
             @click="pendingPostsOpen = true"
+            @mousemove="trackGlow"
+            @mouseleave="clearGlow"
             aria-label="Open pending posts review panel"
           >
+            <div class="eg-glow__circle" aria-hidden="true" />
             Review {{ pendingPosts.length }}
           </button>
 
           <button
-            class="eg-header-btn !px-2.5 !py-1.5 text-xs shrink-0 whitespace-nowrap"
+            class="eg-header-btn !px-2.5 !py-1.5 text-xs shrink-0 whitespace-nowrap eg-glow"
             :class="{ 'bg-white/10': historyOpen }"
+            :style="{ '--accent': headerAccent }"
             @click="historyOpen = !historyOpen"
+            @mousemove="trackGlow"
+            @mouseleave="clearGlow"
             aria-label="Open edit history"
           >
+            <div class="eg-glow__circle" aria-hidden="true" />
             History {{ editions.count }}
           </button>
         </div>
@@ -232,16 +283,21 @@
             :class="{ 'opacity-100': showSheet, 'opacity-0': !showSheet }"
           />
           <div
-            class="relative z-10 w-full flex-col bg-[var(--eg-panel)] border-t border-[var(--eg-border)] shadow-2xl rounded-t-2xl mb-4 max-h-[85vh] transition-transform duration-300 ease-out"
+            class="relative z-10 w-full flex-col bg-[var(--eg-panel)] border-t border-[var(--eg-border)] shadow-2xl rounded-t-2xl mb-4 max-h-[85dvh] pb-[env(safe-area-inset-bottom,0px)] transition-transform duration-300 ease-out"
             :class="{
               'translate-y-0': showSheet,
               'translate-y-full': !showSheet,
+              'transition-none': sheetDragging,
+              'mb-0 max-h-[100dvh] rounded-none': sheetMaximized,
             }"
+            :style="sheetDragY ? { transform: `translateY(${sheetDragY}px)` } : undefined"
           >
-            <!-- Sheet grab handle -->
-            <div class="flex justify-center px-4 py-2 shrink-0">
-              <div class="w-8 h-1 rounded-full bg-zinc-700" />
-            </div>
+            <!-- Sheet grab handle: drag down to close, drag up to go fullscreen -->
+            <SheetHandle
+              @drag="onSheetDrag"
+              @close="closeSheet"
+              @maximize="sheetMaximized = !sheetMaximized"
+            />
             <div class="flex items-center justify-between gap-2 px-4 py-2 border-b border-[var(--eg-border)] shrink-0">
               <button
                 class="eg-btn-ghost !px-2 !py-1.5 text-xs shrink-0"
@@ -343,6 +399,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useWindowSize, useDocumentVisibility } from '@vueuse/core'
+import { useGlow } from '~/composables/useGlow'
 import { parseIsoDay, todayIso, weekOf, monthLabel, daysInMonth, dayLabel } from '~/lib/calendar'
 import type { CalendarItem, CalendarPost, CalendarItemKind, PostDraft } from '~/lib/types'
 import { makeCalendarItem } from '~/lib/types'
@@ -354,6 +411,7 @@ import CalendarList from '~/components/CalendarList.vue'
 import DayPanel from '~/components/DayPanel.vue'
 import TopicsPanel from '~/components/TopicsPanel.vue'
 import CreateMenu from '~/components/CreateMenu.vue'
+import SheetHandle from '~/components/SheetHandle.vue'
 import PostEditor from '~/components/PostEditor.vue'
 import NewsletterEditor from '~/components/NewsletterEditor.vue'
 import SiteUpdateEditor from '~/components/SiteUpdateEditor.vue'
@@ -368,6 +426,9 @@ import { avatarColor } from '~/lib/colors'
 
 const { width } = useWindowSize()
 const isDesktop = computed(() => width.value >= 1024)
+
+const { trackGlow, clearGlow } = useGlow()
+const headerAccent = 'var(--eg-header-accent)'
 
 const calendar = useCalendar()
 const presence = usePresence()
@@ -488,6 +549,16 @@ const view = ref<'month' | 'week' | 'list'>(
   uiState.view === 'week' || uiState.view === 'list' ? uiState.view : 'month',
 )
 const showSheet = ref(false)
+/** Bottom sheet drag state — driven by <SheetHandle>. */
+const sheetMaximized = ref(false)
+const sheetDragging = ref(false)
+const sheetDragY = ref(0)
+
+/** While dragging the sheet tracks the finger (no transition); at rest it animates. */
+function onSheetDrag(y: number) {
+  sheetDragging.value = y !== 0
+  sheetDragY.value = y
+}
 
 watch(showSheet, (open) => {
   document.documentElement.style.overflow = open ? 'hidden' : ''
@@ -594,8 +665,14 @@ const itemStats = computed(() => {
   return { total: all.length, days }
 })
 
+/**
+ * Tapping a day always shows that day's details. Without this reset the panel
+ * stayed stuck on "topics": open Topics once and every later day tap re-opened
+ * the sheet with the topics list instead of the day you actually tapped.
+ */
 function setCursor(day: string) {
   cursor.value = day
+  panelMode.value = 'day'
   presence.setFocusDay(day)
   if (!isDesktop.value) showSheet.value = true
 }
@@ -708,6 +785,9 @@ function recordEdition(input: {
 }
 
 function closeSheet() {
+  sheetDragY.value = 0
+  sheetDragging.value = false
+  sheetMaximized.value = false
   showSheet.value = false
 }
 

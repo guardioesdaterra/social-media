@@ -106,8 +106,8 @@
 
             <!-- Site update-specific body -->
             <div v-else-if="item.kind === 'site_update'">
-              <p v-if="item.site_update.slug" class="mt-1 text-[10px] text-zinc-500">{{ item.site_update.slug }}</p>
-              <p v-if="item.site_update.url" class="mt-1 text-[10px] text-zinc-500">{{ item.site_update.url }}</p>
+              <p v-if="item.site_update.slug" class="mt-1 break-all text-[11px] text-zinc-400">{{ item.site_update.slug }}</p>
+              <p v-if="item.site_update.url" class="mt-1 break-all text-[11px] text-zinc-400">{{ item.site_update.url }}</p>
             </div>
 
             <div class="mt-2.5 flex items-center gap-2">

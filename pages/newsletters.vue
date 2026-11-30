@@ -13,7 +13,9 @@
           </button>
         </div>
 
-        <h1 class="min-w-0 flex-1 truncate text-center text-sm font-semibold text-white sm:text-base">
+        <!-- On phones the two shrink-0 groups leave the title ~0px wide, so it
+             gets its own line instead of being squeezed to an ellipsis. -->
+        <h1 class="order-last min-w-0 w-full truncate text-left text-sm font-semibold text-white sm:order-none sm:w-auto sm:flex-1 sm:text-center sm:text-base">
           Newsletters
         </h1>
 
@@ -26,7 +28,8 @@
             + New newsletter
           </button>
 
-          <button class="eg-btn-ghost !px-2.5 !py-1.5 text-xs shrink-0 whitespace-nowrap" @click="onSignOut">
+          <!-- Sign out already lives in AppHeader on every breakpoint -->
+          <button class="eg-btn-ghost !px-2.5 !py-1.5 text-xs shrink-0 whitespace-nowrap hidden sm:inline-flex" @click="onSignOut">
             Sign out
           </button>
         </div>
@@ -63,7 +66,7 @@
           >
             <div class="flex items-start gap-2">
               <span
-                class="shrink-0 inline-flex h-6 w-6 items-center justify-center rounded-full text-[10px] font-bold"
+                class="shrink-0 inline-flex h-6 items-center rounded-full px-2 text-[10px] font-bold"
                 :style="{ background: statusColor(n.status) + '20', color: statusColor(n.status) }"
               >
                 {{ n.status }}
@@ -79,9 +82,9 @@
                   <span v-if="n.sent_at" class="text-[10px] text-green-400">✓ {{ formatDateTime(n.sent_at) }}</span>
                 </div>
               </div>
-              <div class="flex items-center gap-1">
+              <div class="flex items-center gap-2">
                 <button
-                  class="eg-btn-ghost !px-2 !py-1 text-[10px] text-zinc-400 hover:text-white"
+                  class="eg-btn-ghost min-w-11 !px-2.5 !py-2 text-[11px] text-zinc-400 hover:text-white"
                   aria-label="Edit newsletter"
                   @click="openEditor(n)"
                 >
@@ -89,7 +92,7 @@
                 </button>
                 <button
                   v-if="isManager"
-                  class="eg-btn-danger !px-2 !py-1 text-[10px] text-red-400 hover:text-red-300"
+                  class="eg-btn-danger min-w-11 !px-2.5 !py-2 text-[11px] text-red-400 hover:text-red-300"
                   aria-label="Delete newsletter"
                   @click="deleteNewsletter(n.id)"
                 >
@@ -102,7 +105,7 @@
 
         <div class="border-t border-[var(--eg-border)] p-3 text-center">
           <p class="text-[11px] text-zinc-500">
-            {{ stats.total }} newsletters · v
+            {{ stats.total }} newsletters
           </p>
         </div>
       </div>

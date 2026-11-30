@@ -5,11 +5,11 @@
       <label for="wb-url" class="block text-[11px] font-medium text-zinc-400 mb-1 uppercase tracking-wider">
         Wayback Snapshot
       </label>
-      <div class="flex gap-2">
+      <div class="flex flex-wrap gap-2">
         <input
           id="wb-url"
           type="url"
-          class="eg-input text-sm flex-1"
+          class="eg-input text-sm flex-1 basis-48"
           v-model="urlInput"
           placeholder="https://earthguardians.org/page"
           @keyup.enter="loadSnapshots"
@@ -26,6 +26,7 @@
           :disabled="capturing || !urlInput"
           @click="captureNow"
           title="Capture now on Wayback Machine"
+          aria-label="Capture snapshot now on Wayback Machine"
         >
           {{ capturing ? '...' : '📸' }}
         </button>

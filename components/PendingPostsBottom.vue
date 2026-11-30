@@ -2,30 +2,43 @@
   <Teleport to="body">
       <div
         v-show="modelOpen"
-        class="fixed inset-0 z-[100] flex pointer-events-none"
+        class="fixed inset-0 z-[100] flex"
         @click.self="close"
-        :class="{ 'items-end pb-4 sm:pb-6': isMobile, 'items-center justify-center p-4 sm:p-6': !isMobile }"
+        :class="{
+          // must be hittable while open, otherwise backdrop taps fall through to the page
+          'pointer-events-auto': modelOpen,
+          // bottom sheet: leave room at the top so the header (and its ✕) stays reachable
+          'items-end pt-4 pb-4 sm:pb-6': isMobile && !maximized,
+          'items-stretch p-0': isMobile && maximized,
+          'items-center justify-center p-4 sm:p-6': !isMobile,
+        }"
       >
       <!-- Backdrop -->
       <div
         class="backdrop absolute inset-0 bg-black/50 backdrop-blur-sm transition-opacity duration-300"
         :class="{ 'opacity-100': modelOpen, 'opacity-0': !modelOpen }"
+        @click="close"
       />
 
       <!-- Modal window / sheet -->
       <div
         class="sheet pointer-events-auto w-full bg-[var(--eg-panel)] border border-[var(--eg-border)] shadow-2xl overflow-hidden flex flex-col"
-        :class="{
-          // mobile: full-width bottom sheet
-          'fixed bottom-0 left-0 right-0 rounded-t-3xl mx-0 mb-0 max-w-none': isMobile,
-          // desktop: centered modal window
-          'fixed top-[50%] left-[50%] max-w-2xl max-h-[84vh] rounded-2xl mx-auto': !isMobile,
+        :class="
+          isMobile
+            ? maximized ? 'relative rounded-none max-w-none max-h-full' : 'relative rounded-t-3xl max-w-none max-h-full'
+            : 'relative max-w-2xl max-h-full rounded-2xl'
+        "
+        :style="{
+          transform: sheetDragY ? `translateY(${sheetDragY}px)` : undefined,
+          transition: sheetDragging ? 'none' : undefined,
         }"
       >
-        <!-- Grab handle (desktop only; mobile gets it too for affordance) -->
-        <div class="flex justify-center px-4 py-2 shrink-0">
-          <div class="w-10 h-1 rounded-full bg-zinc-700" />
-        </div>
+        <!-- Grab handle: drag down to close, drag up to go fullscreen -->
+        <SheetHandle
+          @drag="onSheetDrag"
+          @close="close"
+          @maximize="maximized = !maximized"
+        />
 
         <!-- Header -->
         <div class="flex items-center justify-between gap-3 px-5 py-4 border-b border-[var(--eg-border)] shrink-0 bg-black/40 backdrop-blur-sm">
@@ -223,10 +236,11 @@
 </template>
 
 <script setup lang="ts">
-import { computed, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useWindowSize } from '@vueuse/core'
 import type { CalendarPost } from '~/lib/types'
 import { statusLabel } from '~/lib/types'
+import SheetHandle from '~/components/SheetHandle.vue'
 
 const props = defineProps<{
   posts: readonly CalendarPost[]
@@ -247,10 +261,24 @@ const emit = defineEmits<{
 
 const modelOpen = computed({
   get: () => props.open ?? false,
-  set: (v) => { if (!v) emit('close') },
+  set: (v) => { if (!v) close() },
 })
 
+/** Bottom-sheet drag state — driven by <SheetHandle>. */
+const maximized = ref(false)
+const sheetDragging = ref(false)
+const sheetDragY = ref(0)
+
+/** Sheet follows the finger while dragging; snaps back when released short of the threshold. */
+function onSheetDrag(y: number) {
+  sheetDragging.value = y !== 0
+  sheetDragY.value = y
+}
+
 function close() {
+  sheetDragY.value = 0
+  sheetDragging.value = false
+  maximized.value = false
   emit('close')
 }
 
