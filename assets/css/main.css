@@ -13,6 +13,9 @@
     --eg-accent-soft: rgba(255, 107, 107, 0.14);
     --eg-accent-glass: rgba(255, 107, 107, 0.10);
     --eg-accent-glow: rgba(255, 107, 107, 0.35);
+    --eg-cal-accent: #3b82f6;
+    --eg-btn-accent: #22c55e;
+    --eg-header-accent: #ef4444;
   }
 
   html,
@@ -146,7 +149,7 @@
   }
 
   .eg-sheet-header {
-    @apply flex items-center justify-between gap-4 px-6 py-4 shrink-0;
+    @apply flex items-center justify-between gap-4 px-4 py-3 shrink-0 sm:gap-4 sm:px-6 sm:py-4;
     background: rgba(255, 255, 255, 0.02);
     backdrop-filter: blur(20px) saturate(110%);
     -webkit-backdrop-filter: blur(20px) saturate(110%);
@@ -155,7 +158,9 @@
   }
 
   .eg-sheet-footer {
-    @apply flex items-center justify-end gap-3 px-6 py-4 shrink-0;
+    @apply flex flex-wrap items-center justify-end gap-3 px-4 py-3 shrink-0 sm:px-6 sm:py-4;
+    /* Clear the iOS home indicator (viewport-fit=cover). */
+    padding-bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
     background: rgba(255, 255, 255, 0.02);
     backdrop-filter: blur(20px) saturate(110%);
     -webkit-backdrop-filter: blur(20px) saturate(110%);
@@ -233,7 +238,7 @@
   }
 
   .eg-textarea {
-    @apply eg-field resize-y leading-relaxed;
+    @apply eg-field resize-none leading-relaxed sm:resize-y;
   }
 
   .eg-hint {
@@ -574,4 +579,116 @@
 
 .animate-pulse-subtle {
   animation: pulse-subtle 2s ease-in-out infinite;
+}
+
+/* ————————————————————————————————————————————————————————————
+   Touch devices
+   `pointer: coarse` matches fingers rather than mice, so a desktop
+   keeps its compact chrome while phones/tablets get real targets.
+   ———————————————————————————————————————————————————————————— */
+@media (pointer: coarse) {
+  /* 44×44 is the platform minimum; the base sizes are 25–38px. */
+  .eg-icon-btn {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+
+  .eg-btn,
+  .eg-btn-apple,
+  .eg-btn-glass-red,
+  .eg-btn-primary,
+  .eg-btn-ghost,
+  .eg-btn-danger,
+  .eg-header-btn {
+    min-height: 2.75rem;
+  }
+
+  .eg-segmented-item {
+    min-height: 2.75rem;
+  }
+
+  /* iOS Safari zooms the whole viewport when an input below 16px is
+     focused, which breaks every position:fixed sheet behind it. */
+  .eg-field,
+  .eg-glass-input,
+  .eg-input,
+  .eg-textarea,
+  .eg-select {
+    font-size: 16px;
+  }
+}
+
+/* ————————————————————————————————————————————————————————————
+   Tap feedback
+   The global `* { -webkit-tap-highlight-color: transparent }` above removes
+   the platform press indicator, so every hover-only affordance needs an
+   :active twin or a touch tap produces no visible response at all.
+   ———————————————————————————————————————————————————————————— */
+.eg-card-hover:active {
+  border-color: var(--eg-accent-glow);
+}
+
+.eg-btn-ghost:active,
+.eg-btn-glass-red:active,
+.eg-header-btn:active {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.eg-segmented-item:active {
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+}
+
+.eg-icon-btn:active {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+/* Bottom-fixed chrome must clear the iOS home indicator
+   (viewport-fit=cover is set in nuxt.config.ts). */
+.eg-safe-bottom {
+  padding-bottom: max(1rem, env(safe-area-inset-bottom, 0px));
+}
+
+/* ——— Cursor-tracked blurred glow (EG-Maps bento effect) ———
+   Mirrors pages/index.vue: a radial gradient circle tinted by --accent,
+   centered at --mx/--my (cursor position), fading in on hover.
+   The glow paints over the element's background but under its content
+   (glow is the first child, content sources after it), so it shows through
+   semi-transparent backgrounds. Parent must be relative + overflow-hidden. */
+.eg-glow {
+  position: relative;
+  overflow: hidden;
+  --mx: 50%;
+  --my: 50%;
+  --eg-glow-size: 220px;
+}
+
+.eg-glow__circle {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(
+    circle var(--eg-glow-size) at var(--mx) var(--my),
+    color-mix(in srgb, var(--accent) 28%, transparent),
+    transparent 72%
+  );
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 250ms ease;
+}
+
+/* glow over background, under content: glow is first child, content after */
+.eg-glow:hover .eg-glow__circle {
+  opacity: 0.7;
+}
+
+/* smaller glow for tight grid cells (calendar day grid) */
+.eg-glow--day {
+  --eg-glow-size: 110px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eg-glow__circle {
+    display: none;
+  }
 }

@@ -32,7 +32,7 @@
 
       <!-- Right: User actions -->
       <div class="flex shrink-0 items-center gap-2 sm:gap-3">
-        <SyncStatus v-if="isManager" class="hidden md:flex" />
+        <SyncStatus v-if="isManager" class="flex" />
 
         <div v-if="isManager && manager" class="flex items-center gap-2">
           <img
@@ -47,20 +47,56 @@
           >
             {{ manager.email }}
           </span>
-          <button class="eg-btn-ghost !px-2.5 !py-1.5 text-xs whitespace-nowrap sm:!px-3" @click="onSignOut">Sign out</button>
+          <button
+            class="eg-btn-ghost !px-2.5 !py-1.5 text-xs whitespace-nowrap sm:!px-3 eg-glow"
+            :style="{ '--accent': headerAccent }"
+            @click="onSignOut"
+            @mousemove="trackGlow"
+            @mouseleave="clearGlow"
+          >
+            <div class="eg-glow__circle" aria-hidden="true" />
+            Sign out
+          </button>
         </div>
 
-        <NuxtLink v-else-if="phase === 'anonymous' || phase === 'denied'" to="/login" class="eg-btn-primary !px-2.5 !py-1.5 text-xs whitespace-nowrap sm:!px-3.5">
+        <NuxtLink
+          v-else-if="phase === 'anonymous' || phase === 'denied'"
+          to="/login"
+          class="eg-btn-primary !px-2.5 !py-1.5 text-xs whitespace-nowrap sm:!px-3.5 eg-glow"
+          :style="{ '--accent': headerAccent }"
+          @mousemove="trackGlow"
+          @mouseleave="clearGlow"
+        >
+          <div class="eg-glow__circle" aria-hidden="true" />
           Sign in
         </NuxtLink>
       </div>
     </div>
+
+    <!-- Mobile nav: the header row is full, and right-click menus are not
+         discoverable on touch — so the three sections get their own row. -->
+    <nav
+      class="mx-auto flex w-full max-w-[1680px] gap-1 overflow-x-auto px-3 py-1 sm:hidden"
+      aria-label="Sections"
+    >
+      <NuxtLink
+        v-for="link in navLinks"
+        :key="link.to"
+        :to="link.to"
+        class="eg-segmented-item shrink-0 whitespace-nowrap"
+        :class="{ 'is-active': route.path === link.to }"
+        :aria-current="route.path === link.to ? 'page' : undefined"
+      >
+        {{ link.label }}
+      </NuxtLink>
+    </nav>
   </header>
 </template>
 
 <script setup lang="ts">
 import type { ContextMenuEntry } from '~/composables/useContextMenu'
 import { WORLD_TIMEZONES } from '~/composables/useAppClock'
+import { useGlow } from '~/composables/useGlow'
 
 const { phase, manager, isManager, signOut } = useSupabaseAuth()
 const { now, timezone, isUtc, formatted, timeOnly, tzLabel, setTimezone } = useAppClock()
@@ -71,8 +107,18 @@ const toast = useToast()
 const ctx = useContextMenu()
 const { copyText } = useCopyText()
 
+const { trackGlow, clearGlow } = useGlow()
+const headerAccent = 'var(--eg-header-accent)'
+
 /** Timezone options offered in the header clock/right-click menu. */
 const TIMEZONES: string[] = WORLD_TIMEZONES
+
+/** Sections reachable from the header — mirrored by the mobile nav row. */
+const navLinks = [
+  { to: '/calendario', label: 'Calendar' },
+  { to: '/newsletters', label: 'Newsletters' },
+  { to: '/site-updates', label: 'Site updates' },
+] as const
 
 async function onSignOut() {
   await signOut()

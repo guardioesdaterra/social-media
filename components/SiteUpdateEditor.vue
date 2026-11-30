@@ -19,7 +19,7 @@
 
         <!-- Form (left / mobile-first stacked) — Preview (right / desktop side-by-side) -->
         <div ref="paneContainer" class="relative flex flex-col h-full min-w-0 lg:flex-row" :style="dividerStyle">
-          <form id="siteupdate-editor-form" @submit.prevent="handleSubmit" class="flex-1 min-h-0 min-w-0 overflow-y-auto" :class="{ 'lg:w-full': !previewOpen }">
+          <form id="siteupdate-editor-form" @submit.prevent="handleSubmit" class="flex-1 min-h-0 min-w-0 overflow-y-auto overscroll-contain" :class="{ 'lg:w-full': !previewOpen, 'max-lg:hidden': previewOpen }">
             <div class="mx-auto w-full max-w-xl space-y-6 px-4 py-6 sm:px-6 lg:max-w-none lg:px-0 lg:py-0">
               <DetailsSection :form="form" />
               <ContentSection :form="form" />
@@ -70,6 +70,7 @@
 import type { SiteUpdate, SiteUpdateDraft } from '~/lib/types'
 import { computed, reactive, ref, watch } from 'vue'
 import { useSupabaseAuth } from '~/composables/useSupabaseAuth'
+import { useModalShell } from '~/composables/useModalShell'
 import type { SiteUpdateForm } from './siteupdate-editor/types'
 import DetailsSection from './siteupdate-editor/DetailsSection.vue'
 import ContentSection from './siteupdate-editor/ContentSection.vue'
@@ -115,6 +116,8 @@ const dividerStyle = computed(() => ({ '--pane-width': `${paneWidth.value}%` }))
 function close() {
   emit('update:open', false)
 }
+// Escape closes the editor, and the page behind it can't scroll while it's open.
+useModalShell(computed(() => props.open), close)
 
 watch(
   () => props.open,

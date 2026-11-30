@@ -2,7 +2,7 @@
   <!-- Only the current user's own cursor is visible. Other users' mice are hidden. -->
   <div
     v-if="me"
-    class="fixed z-[110] pointer-events-none select-none"
+    class="fixed z-[110] pointer-events-none select-none max-lg:hidden"
     :style="{ left: me.x + 'px', top: me.y + 'px' }"
   >
     <!-- Own cursor dot -->

@@ -5,15 +5,14 @@
     class="fixed inset-0 z-[100]"
     @contextmenu.prevent="close"
     @pointerdown.capture="onOutsidePointer"
-    @wheel.capture="close"
-    @touchstart.capture="close"
+    @wheel.capture="onOutsideWheel"
     @keydown="onKeydown"
   >
     <div
       ref="el"
       role="menu"
       tabindex="-1"
-      class="fixed min-w-[220px] max-w-[min(300px,calc(100vw-16px))] rounded-xl border border-[var(--eg-border)] bg-[var(--eg-panel)]/95 py-1 shadow-2xl shadow-black/60 backdrop-blur-md outline-none"
+      class="fixed min-w-[220px] max-w-[min(300px,calc(100vw-16px))] max-h-[min(70dvh,480px)] overflow-y-auto overscroll-contain rounded-xl border border-[var(--eg-border)] bg-[var(--eg-panel)]/95 py-1 shadow-2xl shadow-black/60 backdrop-blur-md outline-none"
       :style="{ left: pos.x + 'px', top: pos.y + 'px' }"
       :aria-label="menuLabel"
     >
@@ -23,7 +22,7 @@
           v-else
           type="button"
           role="menuitem"
-          class="flex w-full items-center justify-between gap-6 px-3 py-1.5 text-left text-sm transition hover:bg-white/10 focus:bg-white/10 focus:outline-none"
+          class="flex w-full items-center justify-between gap-6 px-3 py-1.5 text-left text-sm transition hover:bg-white/10 focus:bg-white/10 focus:outline-none min-h-11 sm:min-h-0"
           :class="item.danger ? 'text-red-400 hover:text-red-300' : 'text-zinc-200'"
           @click="run(item)"
         >
@@ -39,6 +38,10 @@
 import { computed, nextTick, ref, watch } from 'vue'
 import type { ContextMenuItem, ContextMenuSeparator } from '~/composables/useContextMenu'
 import { useContextMenu } from '~/composables/useContextMenu'
+import { useLongPressContextMenu } from '~/composables/useLongPressContextMenu'
+
+// Long-press → contextmenu, so the menu above is reachable on touch.
+useLongPressContextMenu()
 
 const { menu, close } = useContextMenu()
 
@@ -65,6 +68,13 @@ function run(item: ContextMenuItem) {
 }
 
 function onOutsidePointer(e: PointerEvent) {
+  if (el.value?.contains(e.target as Node)) return
+  close()
+}
+
+/** Scrolling the menu itself must scroll it, not dismiss it (the timezone
+ *  list is thousands of px tall inside a 70dvh box). */
+function onOutsideWheel(e: WheelEvent) {
   if (el.value?.contains(e.target as Node)) return
   close()
 }

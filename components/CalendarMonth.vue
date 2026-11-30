@@ -16,21 +16,24 @@
     <!-- Weeks -->
     <div class="grid grid-cols-7 gap-1">
       <template v-for="(week, wi) in weeksView" :key="wi">
-        <button
-          v-for="(cell, ci) in week"
-          :key="cell.date"
-          type="button"
-          class="group relative min-h-[62px] rounded-xl overflow-hidden border border-[var(--eg-border)] p-1 text-left transition hover:bg-white/5 sm:min-h-[112px] sm:p-1.5 eg-card-hover"
-          :class="[cellClasses(cell), { 'ring-2 ring-[var(--eg-accent)]': dragOverCell === cell.date }]"
-          :aria-label="cell.aria"
-          :aria-pressed="cell.date === selected"
-          :title="focusTitle(cell)"
-          :style="focusStyle(cell)"
-          @click="emit('select', cell.date)"
-          @contextmenu.prevent="onDayContext($event, cell)"
-          @dragover.prevent="onCellDragOver($event, cell)"
-          @drop="onCellDrop($event, cell)"
-        >
+          <button
+            v-for="(cell, ci) in week"
+            :key="cell.date"
+            type="button"
+            class="group relative min-h-[62px] rounded-xl overflow-hidden border border-[var(--eg-border)] p-1 text-left transition hover:bg-white/5 sm:min-h-[112px] sm:p-1.5 eg-card-hover eg-glow eg-glow--day"
+            :class="[cellClasses(cell), { 'ring-2 ring-[var(--eg-accent)]': dragOverCell === cell.date }]"
+            :aria-label="cell.aria"
+            :aria-pressed="cell.date === selected"
+            :title="focusTitle(cell)"
+            :style="{ ...focusStyle(cell), '--accent': calAccent }"
+            @click="emit('select', cell.date)"
+            @contextmenu.prevent="onDayContext($event, cell)"
+            @dragover.prevent="onCellDragOver($event, cell)"
+            @drop="onCellDrop($event, cell)"
+            @mousemove="trackGlow"
+            @mouseleave="clearGlow"
+          >
+            <div class="eg-glow__circle" aria-hidden="true" />
           <span class="flex items-start justify-between gap-1">
             <span
               class="inline-grid h-5 min-w-5 place-items-center rounded-full px-1 text-[11px] font-semibold sm:h-6 sm:min-w-6 sm:text-xs"
@@ -89,6 +92,7 @@ import { DOW_FULL, DOW_SHORT, MONTHS, itemKindColor, itemKindLabel } from '~/lib
 import { buildMonthGrid, monthLabel, todayIso, parseIsoDay, toIsoDay, dayLabel, daysInMonth } from '~/lib/calendar'
 import { avatarColor } from '~/lib/colors'
 import { computed, reactive, ref, toRefs, watch } from 'vue'
+import { useGlow } from '~/composables/useGlow'
 
 const props = defineProps<{
   cursor: string
@@ -201,6 +205,9 @@ const weeksView = computed(() => {
 })
 
 const today = todayIso()
+
+const { trackGlow, clearGlow } = useGlow()
+const calAccent = 'var(--eg-cal-accent)'
 
 const dragSource = ref<{ id: string; kind: string; day: string } | null>(null)
 const dragOverCell = ref<string | null>(null)

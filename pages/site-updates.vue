@@ -13,7 +13,9 @@
           </button>
         </div>
 
-        <h1 class="min-w-0 flex-1 truncate text-center text-sm font-semibold text-white sm:text-base">
+        <!-- On phones the two shrink-0 groups leave the title ~0px wide, so it
+             gets its own line instead of being squeezed to an ellipsis. -->
+        <h1 class="order-last min-w-0 w-full truncate text-left text-sm font-semibold text-white sm:order-none sm:w-auto sm:flex-1 sm:text-center sm:text-base">
           Site updates
         </h1>
 
@@ -26,7 +28,8 @@
             + New site update
           </button>
 
-          <button class="eg-btn-ghost !px-2.5 !py-1.5 text-xs shrink-0 whitespace-nowrap" @click="onSignOut">
+          <!-- Sign out already lives in AppHeader on every breakpoint -->
+          <button class="eg-btn-ghost !px-2.5 !py-1.5 text-xs shrink-0 whitespace-nowrap hidden sm:inline-flex" @click="onSignOut">
             Sign out
           </button>
         </div>
