@@ -407,6 +407,25 @@
     backdrop-filter: blur(12px) saturate(150%);
     -webkit-backdrop-filter: blur(12px) saturate(150%);
   }
+
+  /* ——— Fluid header clock ———
+     Scales with the viewport (smaller screen → smaller glyphs) and never
+     wraps, so the date/time row keeps fitting next to the logo and actions. */
+  .eg-clock {
+    font-size: clamp(11px, 1.6vw + 3px, 15px);
+    line-height: 1.15;
+    white-space: nowrap;
+    letter-spacing: 0.01em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Secondary clock annotations (timezone offset, online count): same no-wrap
+     behaviour, one step smaller than the clock itself. */
+  .eg-clock-meta {
+    font-size: clamp(9px, 1.2vw + 2px, 11px);
+    line-height: 1.15;
+    white-space: nowrap;
+  }
 }
 
 /* Modal enter/leave transition (Apple sheet feel) */

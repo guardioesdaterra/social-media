@@ -3,52 +3,54 @@
     class="sticky top-0 z-50 border-b border-[var(--eg-border)] bg-black/80 backdrop-blur-xl"
     @contextmenu.prevent="onHeaderContext"
   >
-    <div class="mx-auto flex h-14 max-w-[1680px] items-center justify-between gap-3 px-3 sm:px-5">
+    <div class="mx-auto flex h-12 max-w-[1680px] items-center justify-between gap-2 px-3 sm:h-14 sm:gap-3 sm:px-5">
       <!-- Left: Minimal icon link -->
-      <NuxtLink to="/calendario" class="flex items-center gap-2 shrink-0" aria-label="Home">
+      <NuxtLink to="/calendario" class="flex shrink-0 items-center gap-2" aria-label="Home">
         <img
           src="/EG-Logo.webp"
           alt="EG"
-          class="h-7 w-7 sm:h-8 sm:w-8 md:h-9 md:w-9 shrink-0 object-contain"
+          class="h-7 w-7 shrink-0 object-contain sm:h-8 sm:w-8 md:h-9 md:w-9"
           aria-hidden="true"
         />
       </NuxtLink>
 
-      <!-- Center: Clock -->
-      <div class="flex items-center gap-2">
-        <span class="hidden sm:inline text-xs font-mono text-zinc-400 sm:text-sm whitespace-nowrap tabular-nums" aria-label="Clock" @click="onHeaderContext">
+      <!-- Center: Clock — fluid size, never wraps, shrinks before anything else -->
+      <div class="flex min-w-0 flex-1 items-center justify-center gap-1.5 overflow-hidden whitespace-nowrap sm:gap-2.5">
+        <span class="eg-clock hidden shrink-0 font-mono text-zinc-400 sm:inline" aria-label="Clock" @click="onHeaderContext">
           {{ formatted }}
         </span>
-        <span class="sm:hidden text-xs font-mono text-zinc-400 whitespace-nowrap tabular-nums" aria-label="Clock" @click="onHeaderContext">
+        <span class="eg-clock shrink-0 font-mono text-zinc-400 sm:hidden" aria-label="Clock" @click="onHeaderContext">
           {{ timeOnly }}
         </span>
-        <span v-if="!isUtc" class="text-[10px] text-zinc-500">{{ tzLabel }}</span>
-        <span v-if="onlineCount > 0" class="text-[10px] text-emerald-400/80 whitespace-nowrap" aria-label="Online users">
+        <span v-if="!isUtc" class="eg-clock-meta hidden max-w-[11ch] shrink truncate text-zinc-500 sm:inline" :title="tzLabel">
+          {{ tzLabel }}
+        </span>
+        <span v-if="onlineCount > 0" class="eg-clock-meta hidden shrink-0 text-emerald-400/80 sm:inline" aria-label="Online users">
           · {{ onlineCount }} online
         </span>
       </div>
 
       <!-- Right: User actions -->
-      <div class="flex items-center gap-3">
-        <SyncStatus v-if="isManager" />
+      <div class="flex shrink-0 items-center gap-2 sm:gap-3">
+        <SyncStatus v-if="isManager" class="hidden md:flex" />
 
         <div v-if="isManager && manager" class="flex items-center gap-2">
           <img
             v-if="manager.avatar"
             :src="manager.avatar"
             alt=""
-            class="h-7 w-7 rounded-full border border-[var(--eg-border)] object-cover"
+            class="h-7 w-7 shrink-0 rounded-full border border-[var(--eg-border)] object-cover"
           />
           <span
-            class="hidden max-w-[190px] truncate text-xs text-zinc-400 md:inline"
+            class="hidden max-w-[140px] truncate text-xs text-zinc-400 lg:inline xl:max-w-[190px]"
             :title="manager.email"
           >
             {{ manager.email }}
           </span>
-          <button class="eg-btn-ghost !px-3 !py-1.5 text-xs whitespace-nowrap" @click="onSignOut">Sign out</button>
+          <button class="eg-btn-ghost !px-2.5 !py-1.5 text-xs whitespace-nowrap sm:!px-3" @click="onSignOut">Sign out</button>
         </div>
 
-        <NuxtLink v-else-if="phase === 'anonymous' || phase === 'denied'" to="/login" class="eg-btn-primary !py-1.5 text-xs">
+        <NuxtLink v-else-if="phase === 'anonymous' || phase === 'denied'" to="/login" class="eg-btn-primary !px-2.5 !py-1.5 text-xs whitespace-nowrap sm:!px-3.5">
           Sign in
         </NuxtLink>
       </div>

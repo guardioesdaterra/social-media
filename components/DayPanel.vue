@@ -1,10 +1,10 @@
 <template>
   <div class="space-y-3" @contextmenu.prevent="onPanelContext">
     <div v-if="!hideHeader" class="flex items-center justify-between gap-2">
-      <h2 class="text-xs font-semibold text-zinc-400 uppercase tracking-wider">
+      <h2 class="min-w-0 truncate text-xs font-semibold text-zinc-400 uppercase tracking-wider">
         {{ dayTitle }} <span class="ml-1 text-[11px] font-normal text-zinc-600">{{ itemCount }} item{{ itemCount === 1 ? '' : 's' }}</span>
       </h2>
-      <CreateMenu :day="day" @create="emit('create', $event)" />
+      <CreateMenu :day="day" class="shrink-0" @create="emit('create', $event)" />
     </div>
 
     <div v-if="items.length === 0" class="rounded-xl border border-[var(--eg-border)] bg-white/[0.02] p-4 text-center">
@@ -47,8 +47,8 @@
               <span v-if="item.status" class="inline-flex items-center rounded px-1.5 py-0 text-[9px] font-medium leading-none" :style="{ background: statusColor(item.status) + '15', color: statusColor(item.status) }">
                 {{ itemStatusLabel(item.status) }}
               </span>
-              <span v-if="item.time" class="ml-auto text-[10px] text-zinc-500 truncate max-w-[30%]">{{ item.time.slice(11, 16) }}</span>
-              <span v-if="!item.time && item.kind === 'post'" class="ml-auto text-[10px] text-zinc-500">All day</span>
+              <span v-if="item.time" class="ml-auto shrink-0 whitespace-nowrap text-[10px] text-zinc-500 tabular-nums">{{ item.time.slice(11, 16) }}</span>
+              <span v-if="!item.time && item.kind === 'post'" class="ml-auto shrink-0 whitespace-nowrap text-[10px] text-zinc-500">All day</span>
             </div>
 
             <h3 class="text-sm font-semibold text-white truncate" :title="item.title">{{ item.title || '(no title)' }}</h3>

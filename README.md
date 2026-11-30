@@ -16,7 +16,7 @@ The panel is a private calendar where Earth Guardians staff can:
 
 - **Plan Instagram posts** — pick a day, choose a topic (e.g. Climate Action, Fundraising), add a title/caption/hashtags, upload an image, and set a status (planned → in production → approved → published). Multiple posts can live on the same day.
 - **See a real calendar** — month view, week view, and list view with today highlighted, previous/next month days shown, and year/month pickers.
-- **Reorder content** — drag posts between days, reorder them within a day, and maintain a ranked "Topics needing attention" list (#1, #2, …).
+- **Reorder content** — drag posts between days, reorder them within a day, and keep one priority-ordered Topics list (#1 = top priority) that can be re-ranked, renamed and deleted.
 - **Send newsletters** — draft, schedule, and track email newsletters with subject, HTML body, and recipient list.
 - **Update the website** — create, publish, or archive site page updates with title, slug, HTML content, and publish date.
 - **See changes live** — open the panel in two browser tabs and edits appear instantly in both, thanks to Supabase Realtime.

@@ -2,10 +2,10 @@
   <AuthGate>
     <div class="flex min-h-0 flex-1 flex-col">
       <!-- Toolbar -->
-      <header class="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--eg-border)] px-3 py-2.5 sm:px-4 bg-black/60 backdrop-blur sticky top-0 z-20">
+      <header class="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--eg-border)] px-3 py-2.5 sm:gap-3 sm:px-4 bg-black/60 backdrop-blur sticky top-0 z-20">
         <div class="flex items-center gap-2 shrink-0">
           <button
-            class="eg-btn-ghost !px-2.5 !py-1.5 rounded-lg"
+            class="eg-btn-ghost !px-2.5 !py-1.5 rounded-lg whitespace-nowrap"
             aria-label="Back to calendar"
             @click="router.push('/calendario')"
           >
@@ -13,20 +13,20 @@
           </button>
         </div>
 
-        <h1 class="flex-1 text-center text-sm font-semibold text-white sm:text-base">
+        <h1 class="min-w-0 flex-1 truncate text-center text-sm font-semibold text-white sm:text-base">
           Newsletters
         </h1>
 
-        <div class="flex items-center gap-2">
+        <div class="flex shrink-0 items-center gap-2">
           <button
-            class="eg-btn-primary !px-3 !py-1.5 text-xs shrink-0"
+            class="eg-btn-primary !px-3 !py-1.5 text-xs shrink-0 whitespace-nowrap"
             :disabled="!isManager || saving"
             @click="openEditor()"
           >
             + New newsletter
           </button>
 
-          <button class="eg-btn-ghost !px-2.5 !py-1.5 text-xs shrink-0" @click="onSignOut">
+          <button class="eg-btn-ghost !px-2.5 !py-1.5 text-xs shrink-0 whitespace-nowrap" @click="onSignOut">
             Sign out
           </button>
         </div>

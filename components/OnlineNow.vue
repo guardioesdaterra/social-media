@@ -2,7 +2,7 @@
   <Teleport to="body">
     <div
       v-if="onlineCount > 0"
-      class="fixed top-4 left-4 z-[120] flex flex-col gap-2 pointer-events-none"
+      class="fixed bottom-4 left-3 z-[30] flex flex-col gap-2 pointer-events-none sm:left-4"
     >
       <div
         v-for="[_, u] in users"

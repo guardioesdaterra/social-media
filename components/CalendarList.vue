@@ -8,10 +8,10 @@
           :style="focusStyle(day)"
           :title="focusTitle(day)"
         >
-          <span class="text-xs font-semibold text-zinc-400 uppercase tracking-wider">
+          <span class="min-w-0 truncate text-xs font-semibold text-zinc-400 uppercase tracking-wider">
             {{ dayLabel(day) }}
           </span>
-          <span class="ml-auto text-[10px] text-zinc-500">
+          <span class="ml-auto shrink-0 whitespace-nowrap text-[10px] text-zinc-500">
             {{ itemsByDay.get(day)?.length || 0 }} item{{ itemsByDay.get(day)?.length === 1 ? '' : 's' }}
           </span>
         </div>
@@ -47,7 +47,7 @@
                 <span v-if="item.status" class="inline-flex items-center rounded px-1 py-0 text-[9px] font-medium leading-none" :style="{ background: statusColor(item.status) + '15', color: statusColor(item.status) }">
                   {{ itemStatusLabel(item.status) }}
                 </span>
-                <span v-if="item.time" class="ml-auto text-[10px] text-zinc-500">{{ item.time.slice(11, 16) }}</span>
+                <span v-if="item.time" class="ml-auto shrink-0 whitespace-nowrap text-[10px] tabular-nums text-zinc-500">{{ item.time.slice(11, 16) }}</span>
               </div>
 
               <h3 class="text-sm font-semibold text-white truncate" :title="item.title">{{ item.title || '(no title)' }}</h3>
@@ -73,13 +73,13 @@
 
               <!-- Site update-specific body -->
               <div v-else-if="item.kind === 'site_update'" class="mt-1">
-                <p v-if="item.site_update.slug" class="text-[10px] text-zinc-500">{{ item.site_update.slug }}</p>
-                <p v-if="item.site_update.url" class="text-[10px] text-zinc-500">{{ item.site_update.url }}</p>
+                <p v-if="item.site_update.slug" class="truncate text-[10px] text-zinc-500" :title="item.site_update.slug">{{ item.site_update.slug }}</p>
+                <p v-if="item.site_update.url" class="truncate text-[10px] text-zinc-500" :title="item.site_update.url">{{ item.site_update.url }}</p>
               </div>
             </div>
 
             <button
-              class="eg-btn-ghost !px-2 !py-1.5 text-[10px] text-zinc-400 hover:text-white"
+              class="eg-btn-ghost shrink-0 whitespace-nowrap !px-2 !py-1.5 text-[10px] text-zinc-400 hover:text-white"
               @click="$emit('edit-item', item)"
             >
               Edit
