@@ -307,6 +307,16 @@ export function useMockCalendar() {
   }
 
   function save(action: SaveAction): SaveResult {
+    // Mirror the server: a topic in use by posts cannot be deleted (409).
+    if (action.action === 'delete_topic') {
+      const used = posts.filter((p) => p.topic_key === action.key).length
+      if (used > 0) {
+        throw new Error(
+          `This topic is used by ${used} post${used === 1 ? '' : 's'} — re-link them first.`,
+        )
+      }
+    }
+
     version++
     switch (action.action) {
       case 'upsert_post': {
@@ -364,7 +374,6 @@ export function useMockCalendar() {
       }
       case 'delete_topic':
         topics = topics.filter((t) => t.key !== action.key)
-        posts = posts.filter((p) => p.topic_key !== action.key)
         return { ok: true, action: 'delete_topic', version }
       case 'reorder_topics':
         for (const item of action.items) {
@@ -372,13 +381,13 @@ export function useMockCalendar() {
           if (t) t.sort = item.sort
         }
         topics = [...topics].sort((a, b) => a.sort - b.sort || a.label.localeCompare(b.label))
-        return { ok: true, action: 'reorder_topics', version }
+        return { ok: true, action: 'reorder_topics', topics: [...topics], version }
       case 'set_attention':
         for (const item of action.items) {
           const t = topics.find((x) => x.key === item.key)
           if (t) { t.needs_attention = item.attention_rank != null; t.attention_rank = item.attention_rank ?? null }
         }
-        return { ok: true, action: 'set_attention', version }
+        return { ok: true, action: 'set_attention', topics: [...topics], version }
       case 'upsert_setting':
         settings[action.key] = action.value
         return {

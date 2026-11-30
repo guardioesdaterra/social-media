@@ -13,7 +13,7 @@
       <span class="relative inline-flex h-2 w-2 rounded-full" :class="dotClass" />
     </span>
     <span class="text-zinc-400">{{ label }}</span>
-    <span v-if="lastSync" class="text-zinc-600">· {{ time }}</span>
+    <span v-if="lastSync" class="hidden text-zinc-600 lg:inline">· {{ time }}</span>
   </div>
 </template>
 

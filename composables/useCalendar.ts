@@ -237,6 +237,7 @@ export function useCalendar() {
         if (action.action === 'delete_post') posts.value = posts.value.filter((p) => p.id !== action.id)
         if (action.action === 'delete_topic') topics.value = topics.value.filter((t) => t.key !== action.key)
 
+        applyLocalAction(action)
         return result
       }
       const result = await fn<SaveResult>('calendar-save', {
@@ -262,9 +263,32 @@ export function useCalendar() {
       if (action.action === 'delete_post') posts.value = posts.value.filter((p) => p.id !== action.id)
       if (action.action === 'delete_topic') topics.value = topics.value.filter((t) => t.key !== action.key)
 
+      applyLocalAction(action)
       return result
     } finally {
       saving.value = false
+    }
+  }
+
+  /**
+   * Reorder/attention actions may not echo the updated rows back, so apply
+   * them locally too — otherwise the save succeeds but the list never moves.
+   */
+  function applyLocalAction(action: SaveAction): void {
+    if (action.action === 'reorder_topics') {
+      const sortOf = new Map(action.items.map((i) => [i.key, i.sort]))
+      topics.value = [...topics.value]
+        .map((t) => (sortOf.has(t.key) ? { ...t, sort: sortOf.get(t.key) ?? t.sort } : t))
+        .sort((a, b) => a.sort - b.sort || a.label.localeCompare(b.label))
+      return
+    }
+    if (action.action === 'set_attention') {
+      const rankOf = new Map(action.items.map((i) => [i.key, i.attention_rank]))
+      topics.value = topics.value.map((t) => {
+        if (!rankOf.has(t.key)) return t
+        const rank = rankOf.get(t.key) ?? null
+        return { ...t, needs_attention: rank != null, attention_rank: rank }
+      })
     }
   }
 

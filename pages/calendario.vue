@@ -2,7 +2,7 @@
   <AuthGate>
     <div class="flex min-h-0 flex-1 flex-col">
       <!-- Toolbar -->
-      <header class="flex flex-wrap items-center justify-between gap-3 rounded-xl p-3 sm:p-4 border border-[var(--eg-border)] bg-black/60 backdrop-blur-lg backdrop-saturate-120 sticky top-0 z-20 shadow-lg eg-card-hover">
+      <header class="flex flex-wrap items-center justify-between gap-2 rounded-xl p-3 sm:gap-3 sm:p-4 border border-[var(--eg-border)] bg-black/60 backdrop-blur-lg backdrop-saturate-120 sticky top-0 z-20 shadow-lg eg-card-hover">
         <div class="flex items-center gap-2 shrink-0">
           <button
             class="eg-header-btn !px-2.5 !py-1.5"
@@ -25,14 +25,14 @@
           </button>
         </div>
 
-        <h1 class="flex-1 min-w-0 text-center text-sm font-semibold text-white sm:text-base">
+        <h1 class="min-w-0 flex-1 truncate text-center text-sm font-semibold text-white sm:text-base">
           {{ pageTitle }}
         </h1>
 
-        <div class="flex items-center gap-2 min-w-0 sm:flex-nowrap flex-wrap">
-          <div class="flex flex-col items-start gap-1 shrink-0 min-w-0">
+        <div class="flex min-w-0 flex-wrap items-center gap-2 md:flex-nowrap">
+          <div class="flex min-w-0 flex-col items-start gap-1">
             <label class="text-[11px] text-zinc-500 shrink-0">View</label>
-            <div class="eg-segmented eg-segmented-header flex-nowrap whitespace-nowrap overflow-x-auto min-w-0">
+            <div class="eg-segmented eg-segmented-header w-full flex-nowrap whitespace-nowrap overflow-x-auto min-w-0">
               <button
                 class="eg-segmented-item shrink-0 whitespace-nowrap"
                 :class="{ 'is-active': view === 'month' }"
@@ -57,9 +57,9 @@
             </div>
           </div>
 
-          <div class="flex flex-col items-start gap-1 shrink-0 min-w-0">
+          <div class="flex min-w-0 flex-col items-start gap-1">
             <span class="text-[10px] text-zinc-500 shrink-0">Filter</span>
-            <div class="eg-segmented eg-segmented-header flex-nowrap whitespace-nowrap overflow-x-auto min-w-0">
+            <div class="eg-segmented eg-segmented-header w-full flex-nowrap whitespace-nowrap overflow-x-auto min-w-0">
               <button
                 class="eg-segmented-item shrink-0 whitespace-nowrap"
                 :class="{ 'is-active': filter === 'all' }"
@@ -196,10 +196,10 @@
             <TopicsPanel
               v-if="panelMode === 'topics'"
               :topics="topics"
+              :post-counts="topicPostCounts"
               @save="saveTopic"
               @delete="deleteTopic"
               @reorder="reorderTopics"
-              @set-attention="setAttention"
             />
             <DayPanel
               v-else
@@ -250,16 +250,30 @@
               >
                 ✕
               </button>
-              <h2 class="flex-1 text-sm font-semibold text-white truncate">
-                {{ dayTitle }} <span class="ml-1 text-[11px] font-normal text-zinc-500">{{ dayItems.length }} item{{ dayItems.length === 1 ? '' : 's' }}</span>
+              <h2 class="min-w-0 flex-1 truncate text-sm font-semibold text-white">
+                <template v-if="panelMode === 'topics'">
+                  Topics <span class="ml-1 text-[11px] font-normal text-zinc-500">{{ topics.length }} topic{{ topics.length === 1 ? '' : 's' }}</span>
+                </template>
+                <template v-else>
+                  {{ dayTitle }} <span class="ml-1 text-[11px] font-normal text-zinc-500">{{ dayItems.length }} item{{ dayItems.length === 1 ? '' : 's' }}</span>
+                </template>
               </h2>
-              <CreateMenu :day="cursor" @create="onCreate($event)" class="shrink-0" />
+              <CreateMenu v-if="panelMode !== 'topics'" :day="cursor" @create="onCreate($event)" class="shrink-0" />
             </div>
             <div
               class="flex-1 overflow-y-auto p-3"
               style="-webkit-overflow-scrolling: touch; overscroll-behavior: contain;"
             >
+              <TopicsPanel
+                v-if="panelMode === 'topics'"
+                :topics="topics"
+                :post-counts="topicPostCounts"
+                @save="saveTopic"
+                @delete="deleteTopic"
+                @reorder="reorderTopics"
+              />
               <DayPanel
+                v-else
                 :day="cursor"
                 :items="dayItems"
                 :topics="topics"
@@ -372,6 +386,16 @@ const historyOpen = ref(false)
 const pendingPosts = computed(() =>
   posts.value.filter((p) => p.status === 'planned' || p.status === 'production'),
 )
+
+/** topic key → how many posts are linked to it (topics in use can't be deleted). */
+const topicPostCounts = computed<Record<string, number>>(() => {
+  const counts: Record<string, number> = {}
+  for (const p of posts.value) {
+    if (!p.topic_key) continue
+    counts[p.topic_key] = (counts[p.topic_key] ?? 0) + 1
+  }
+  return counts
+})
 
 const {
   topics,
@@ -829,24 +853,6 @@ async function reorderTopics(items: any[]) {
     })
   } catch (err: any) {
     toast.error(err?.message || 'Could not reorder topics.')
-  }
-}
-
-async function setAttention(items: any[]) {
-  try {
-    await calendar.save({ action: 'set_attention', items })
-    toast.success('Attention list updated.')
-    recordEdition({
-      action: 'updated',
-      kind: 'topic',
-      itemId: 'attention',
-      title: 'Attention list',
-      day: null,
-      before: [...topics.value].map((t) => ({ key: t.key, attention_rank: t.attention_rank })),
-      after: items,
-    })
-  } catch (err: any) {
-    toast.error(err?.message || 'Could not update attention list.')
   }
 }
 
