@@ -38,6 +38,9 @@ export default defineNuxtConfig({
           content: 'Painel editorial do calendário de posts do Instagram @earthguardians',
         },
         { name: 'theme-color', content: '#0a0a0a' },
+        { name: 'color-scheme', content: 'dark' },
+        // Internal tool: keep it out of search engines.
+        { name: 'robots', content: 'noindex, nofollow' },
       ],
       link: [{ rel: 'icon', type: 'image/x-icon', href: `${baseURL}favicon.ico` }],
     },
@@ -62,7 +65,7 @@ export default defineNuxtConfig({
   nitro: {
     prerender: {
       crawlLinks: true,
-      routes: ['/', '/login', '/calendario'],
+      routes: ['/', '/login', '/calendario', '/newsletters', '/site-updates', '/auth/callback'],
     },
   },
 

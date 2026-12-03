@@ -15,6 +15,7 @@
 
 <script setup lang="ts">
 import { edgeFunctionUrl } from '~/lib/supabase'
+import { safeRedirect } from '~/lib/assets'
 
 const { exchangeCode, bootstrap, isManager, phase, session, signInWithGoogle, callbackUrl } = useSupabaseAuth()
 const router = useRouter()
@@ -58,7 +59,7 @@ async function relaySessionToOpener(session: any) {
 
 // Close popup after relay (2 seconds to ensure opener receives message)
 async function closePopup() {
-  await new Promise((resolve) => setTimeout(resolve, 2000))
+  await new Promise((resolve) => setTimeout(resolve, 800))
   if (window.opener && !window.opener.closed) {
     window.close()
   }
@@ -83,7 +84,6 @@ async function storeProviderToken() {
       headers: {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${s.access_token}`,
-        Origin: window.location.origin,
       },
       body: JSON.stringify({
         provider_token: pt ?? null,
@@ -106,7 +106,7 @@ onMounted(async () => {
   // Handle error from OAuth provider
   const error = urlParams.get('error_description') || urlParams.get('error')
   if (error) {
-    message.value = decodeURIComponent(error)
+    message.value = error
     return
   }
 
@@ -153,7 +153,7 @@ onMounted(async () => {
   }
 
   // Regular (non-popup) mode - redirect-based flow
-  const redirectTo = urlParams.get('next') || '/calendario'
+  const redirectTo = safeRedirect(urlParams.get('next'))
   if (isManager.value) {
     await storeProviderToken()
     await router.replace(redirectTo)

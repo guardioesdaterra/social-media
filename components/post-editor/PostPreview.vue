@@ -1,5 +1,5 @@
 <template>
-  <div class="flex flex-col h-full min-w-0 border-t border-white/10 bg-[#0a0a0a] lg:border-l lg:border-t-0">
+  <div class="flex flex-col h-full min-w-0 border-l border-white/10 bg-[#0a0a0a]">
     <div class="shrink-0 border-b border-white/10 px-6 py-4">
       <div class="flex items-center justify-between gap-3">
         <div class="flex items-center justify-between">

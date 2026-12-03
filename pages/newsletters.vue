@@ -13,9 +13,7 @@
           </button>
         </div>
 
-        <!-- On phones the two shrink-0 groups leave the title ~0px wide, so it
-             gets its own line instead of being squeezed to an ellipsis. -->
-        <h1 class="order-last min-w-0 w-full truncate text-left text-sm font-semibold text-white sm:order-none sm:w-auto sm:flex-1 sm:text-center sm:text-base">
+        <h1 class="min-w-0 flex-1 truncate text-center text-sm font-semibold text-white sm:text-base">
           Newsletters
         </h1>
 
@@ -28,22 +26,19 @@
             + New newsletter
           </button>
 
-          <!-- Sign out already lives in AppHeader on every breakpoint -->
-          <button class="eg-btn-ghost !px-2.5 !py-1.5 text-xs shrink-0 whitespace-nowrap hidden sm:inline-flex" @click="onSignOut">
-            Sign out
-          </button>
         </div>
       </header>
 
       <!-- Body -->
       <div class="flex-1 overflow-y-auto p-3 sm:p-4">
-        <div v-if="loading" class="flex flex-col items-center gap-3 py-12">
+        <div v-if="loading && newsletters.length === 0" class="flex flex-col items-center gap-3 py-12" role="status">
           <span class="h-6 w-6 animate-spin rounded-full border-2 border-[var(--eg-accent)] border-t-transparent" />
           <p class="text-sm text-zinc-400">Loading newsletters…</p>
         </div>
 
-        <div v-else-if="loadError" class="rounded-xl border border-red-500/40 bg-red-500/10 p-4 text-center">
+        <div v-else-if="loadError" class="rounded-xl border border-red-500/40 bg-red-500/10 p-4 text-center" role="alert">
           <p class="text-sm text-red-300">{{ loadError }}</p>
+          <button class="eg-btn-ghost mt-3 !px-3 !py-1 text-xs" @click="load(true)">Retry</button>
         </div>
 
         <div v-else-if="newsletters.length === 0" class="rounded-xl border border-[var(--eg-border)] bg-white/[0.02] p-12 text-center">
@@ -66,7 +61,7 @@
           >
             <div class="flex items-start gap-2">
               <span
-                class="shrink-0 inline-flex h-6 items-center rounded-full px-2 text-[10px] font-bold"
+                class="shrink-0 inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold capitalize"
                 :style="{ background: statusColor(n.status) + '20', color: statusColor(n.status) }"
               >
                 {{ n.status }}
@@ -82,9 +77,9 @@
                   <span v-if="n.sent_at" class="text-[10px] text-green-400">✓ {{ formatDateTime(n.sent_at) }}</span>
                 </div>
               </div>
-              <div class="flex items-center gap-2">
+              <div class="flex items-center gap-1">
                 <button
-                  class="eg-btn-ghost min-w-11 !px-2.5 !py-2 text-[11px] text-zinc-400 hover:text-white"
+                  class="eg-btn-ghost !px-2 !py-1 text-[10px] text-zinc-400 hover:text-white"
                   aria-label="Edit newsletter"
                   @click="openEditor(n)"
                 >
@@ -92,9 +87,9 @@
                 </button>
                 <button
                   v-if="isManager"
-                  class="eg-btn-danger min-w-11 !px-2.5 !py-2 text-[11px] text-red-400 hover:text-red-300"
+                  class="eg-btn-danger !px-2 !py-1 text-[10px] text-red-400 hover:text-red-300"
                   aria-label="Delete newsletter"
-                  @click="deleteNewsletter(n.id)"
+                  @click="confirmDelete(n)"
                 >
                   ×
                 </button>
@@ -105,7 +100,7 @@
 
         <div class="border-t border-[var(--eg-border)] p-3 text-center">
           <p class="text-[11px] text-zinc-500">
-            {{ stats.total }} newsletters
+            {{ stats.total }} newsletter{{ stats.total === 1 ? '' : 's' }} · {{ stats.draft }} draft · {{ stats.scheduled }} scheduled · {{ stats.sent }} sent
           </p>
         </div>
       </div>
@@ -114,6 +109,7 @@
       <NewsletterEditor
         v-model:open="editorOpen"
         :newsletter="editorNewsletter"
+        :saving="saving"
         @save="saveNewsletter"
         @delete="deleteNewsletter"
         @cancel="editorOpen = false"
@@ -146,11 +142,9 @@ const {
   loadError,
   stats,
   load,
-  connectRealtime,
   init,
 } = newsletter
 
-const { manager } = auth
 const isManager = computed(() => auth.phase.value === 'manager')
 
 // editor
@@ -184,12 +178,6 @@ function openEditor(n?: Newsletter) {
   editorOpen.value = true
 }
 
-async function onSignOut() {
-  await auth.signOut()
-  toast.info('Signed out.')
-  await navigateTo('/login')
-}
-
 async function saveNewsletter(draft: any) {
   try {
     await newsletter.save({ action: 'upsert_newsletter', newsletter: draft })
@@ -198,6 +186,10 @@ async function saveNewsletter(draft: any) {
   } catch (err: any) {
     toast.error(err?.message || 'Could not save newsletter.')
   }
+}
+
+function confirmDelete(n: Newsletter) {
+  if (window.confirm(`Delete "${n.title || 'this newsletter'}"? This cannot be undone.`)) void deleteNewsletter(n.id)
 }
 
 async function deleteNewsletter(id: string) {
@@ -223,16 +215,13 @@ function onCardContext(e: MouseEvent, n: Newsletter) {
   }
   items.push({ type: 'separator' }, { label: 'Copy status', hint: n.status, onSelect: () => void copyText(n.status, 'Status copied.') })
   if (isManager.value) {
-    items.push({ type: 'separator' }, { label: 'Delete newsletter', danger: true, onSelect: () => void deleteNewsletter(n.id) })
+    items.push({ type: 'separator' }, { label: 'Delete newsletter', danger: true, onSelect: () => confirmDelete(n) })
   }
   ctx.openFromEvent(e, items)
 }
 
 async function initApp() {
   await init()
-  if (auth.isManager.value) {
-    connectRealtime()
-  }
 }
 
 onMounted(initApp)

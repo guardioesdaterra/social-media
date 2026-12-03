@@ -2,21 +2,19 @@
   <section class="eg-card overflow-hidden rounded-2xl eg-card-hover" aria-label="Calendar list">
     <div class="overflow-y-auto">
       <div v-for="(day, di) in groupedDays" :key="day" class="mb-4">
-        <button
-          type="button"
-          class="flex min-h-11 w-full items-center gap-2 border-b border-[var(--eg-border)] bg-white/[0.02] px-3 py-2 text-left cursor-pointer select-none"
+        <div
+          class="flex items-center gap-2 px-3 py-2 border-b border-[var(--eg-border)] bg-white/[0.02] cursor-pointer select-none"
           @click="$emit('select', day)"
           :style="focusStyle(day)"
           :title="focusTitle(day)"
-          :aria-label="`Open ${dayLabel(day)}`"
         >
           <span class="min-w-0 truncate text-xs font-semibold text-zinc-400 uppercase tracking-wider">
             {{ dayLabel(day) }}
           </span>
-          <span class="ml-auto shrink-0 whitespace-nowrap text-[11px] text-zinc-400">
+          <span class="ml-auto shrink-0 whitespace-nowrap text-[10px] text-zinc-500">
             {{ itemsByDay.get(day)?.length || 0 }} item{{ itemsByDay.get(day)?.length === 1 ? '' : 's' }}
           </span>
-        </button>
+        </div>
 
         <div class="divide-y divide-[var(--eg-border)]/30">
           <div
@@ -49,7 +47,7 @@
                 <span v-if="item.status" class="inline-flex items-center rounded px-1 py-0 text-[9px] font-medium leading-none" :style="{ background: statusColor(item.status) + '15', color: statusColor(item.status) }">
                   {{ itemStatusLabel(item.status) }}
                 </span>
-                <span v-if="item.time" class="ml-auto shrink-0 whitespace-nowrap text-[10px] tabular-nums text-zinc-500">{{ item.time.slice(11, 16) }}</span>
+                <span v-if="item.time" class="ml-auto shrink-0 whitespace-nowrap text-[10px] tabular-nums text-zinc-500">{{ timeLabel(item.time) }}</span>
               </div>
 
               <h3 class="text-sm font-semibold text-white truncate" :title="item.title">{{ item.title || '(no title)' }}</h3>
@@ -102,6 +100,7 @@
 </template>
 
 <script setup lang="ts">
+import { timeLabel } from '~/lib/calendar'
 import type { CalendarItem, CalendarItemPost, PostStatus, Topic } from '~/lib/types'
 import type { PresenceUser } from '~/composables/usePresence'
 import { dayLabel } from '~/lib/calendar'

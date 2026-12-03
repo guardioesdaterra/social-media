@@ -36,8 +36,8 @@
       </div>
     </div>
 
-    <!-- Side-by-side iframes: phones get one pane at a time (two 176px iframes are unusable) -->
-    <div class="grid grid-cols-1 gap-2 h-[70vh] sm:grid-cols-2 sm:h-[500px]">
+    <!-- Side-by-side iframes -->
+    <div class="grid grid-cols-2 gap-2 h-[500px]">
       <!-- Before version -->
       <div class="relative flex flex-col">
         <div class="text-[10px] text-zinc-500 mb-1 px-1">

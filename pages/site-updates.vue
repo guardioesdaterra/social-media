@@ -13,9 +13,7 @@
           </button>
         </div>
 
-        <!-- On phones the two shrink-0 groups leave the title ~0px wide, so it
-             gets its own line instead of being squeezed to an ellipsis. -->
-        <h1 class="order-last min-w-0 w-full truncate text-left text-sm font-semibold text-white sm:order-none sm:w-auto sm:flex-1 sm:text-center sm:text-base">
+        <h1 class="min-w-0 flex-1 truncate text-center text-sm font-semibold text-white sm:text-base">
           Site updates
         </h1>
 
@@ -28,22 +26,19 @@
             + New site update
           </button>
 
-          <!-- Sign out already lives in AppHeader on every breakpoint -->
-          <button class="eg-btn-ghost !px-2.5 !py-1.5 text-xs shrink-0 whitespace-nowrap hidden sm:inline-flex" @click="onSignOut">
-            Sign out
-          </button>
         </div>
       </header>
 
       <!-- Body -->
       <div class="flex-1 overflow-y-auto p-3 sm:p-4">
-        <div v-if="loading" class="flex flex-col items-center gap-3 py-12">
+        <div v-if="loading && siteUpdates.length === 0" class="flex flex-col items-center gap-3 py-12" role="status">
           <span class="h-6 w-6 animate-spin rounded-full border-2 border-[var(--eg-accent)] border-t-transparent" />
           <p class="text-sm text-zinc-400">Loading site updates…</p>
         </div>
 
-        <div v-else-if="loadError" class="rounded-xl border border-red-500/40 bg-red-500/10 p-4 text-center">
+        <div v-else-if="loadError" class="rounded-xl border border-red-500/40 bg-red-500/10 p-4 text-center" role="alert">
           <p class="text-sm text-red-300">{{ loadError }}</p>
+          <button class="eg-btn-ghost mt-3 !px-3 !py-1 text-xs" @click="load(true)">Retry</button>
         </div>
 
         <div v-else-if="siteUpdates.length === 0" class="rounded-xl border border-[var(--eg-border)] bg-white/[0.02] p-12 text-center">
@@ -66,7 +61,7 @@
           >
             <div class="flex items-start gap-2">
               <span
-                class="shrink-0 inline-flex h-6 w-6 items-center justify-center rounded-full text-[10px] font-bold"
+                class="shrink-0 inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold capitalize"
                 :style="{ background: statusColor(u.status) + '20', color: statusColor(u.status) }"
               >
                 {{ u.status }}
@@ -103,7 +98,7 @@
                   v-if="isManager"
                   class="eg-btn-danger !px-2 !py-1 text-[10px] text-red-400 hover:text-red-300"
                   aria-label="Delete site update"
-                  @click="deleteSiteUpdate(u.id)"
+                  @click="confirmDelete(u)"
                 >
                   ×
                 </button>
@@ -114,7 +109,7 @@
 
         <div class="border-t border-[var(--eg-border)] p-3 text-center">
           <p class="text-[11px] text-zinc-500">
-            {{ stats.total }} site updates · v
+            {{ stats.total }} site update{{ stats.total === 1 ? '' : 's' }} · {{ stats.draft }} draft · {{ stats.published }} published · {{ stats.archived }} archived
           </p>
         </div>
       </div>
@@ -122,7 +117,8 @@
       <!-- Editor modal -->
       <SiteUpdateEditor
         v-model:open="editorOpen"
-        :siteUpdate="editorSiteUpdate"
+        :site-update="editorSiteUpdate"
+        :saving="saving"
         @save="saveSiteUpdate"
         @delete="deleteSiteUpdate"
         @cancel="editorOpen = false"
@@ -155,11 +151,9 @@ const {
   loadError,
   stats,
   load,
-  connectRealtime,
   init,
 } = siteUpdate
 
-const { manager } = auth
 const isManager = computed(() => auth.phase.value === 'manager')
 
 // editor
@@ -193,12 +187,6 @@ function openEditor(u?: SiteUpdate) {
   editorOpen.value = true
 }
 
-async function onSignOut() {
-  await auth.signOut()
-  toast.info('Signed out.')
-  await navigateTo('/login')
-}
-
 async function saveSiteUpdate(draft: any) {
   try {
     await siteUpdate.save({ action: 'upsert_site_update', site_update: draft })
@@ -207,6 +195,10 @@ async function saveSiteUpdate(draft: any) {
   } catch (err: any) {
     toast.error(err?.message || 'Could not save site update.')
   }
+}
+
+function confirmDelete(u: SiteUpdate) {
+  if (window.confirm(`Delete "${u.title || 'this site update'}"? This cannot be undone.`)) void deleteSiteUpdate(u.id)
 }
 
 async function deleteSiteUpdate(id: string) {
@@ -233,13 +225,13 @@ function onCardContext(e: MouseEvent, u: SiteUpdate) {
     items.push({ 
       label: 'View on Wayback', 
       hint: '↗',
-      onSelect: () => window.open(`https://web.archive.org/web/2/${u.url}`, '_blank') 
+      onSelect: () => window.open(`https://web.archive.org/web/2/${u.url}`, '_blank', 'noopener,noreferrer') 
     })
     const latestSnapshot = u.snapshot_timestamps?.[0]
     if (latestSnapshot) {
       items.push({ 
         label: 'View latest snapshot', 
-        onSelect: () => window.open(`https://web.archive.org/web/${latestSnapshot}/${u.url}`, '_blank') 
+        onSelect: () => window.open(`https://web.archive.org/web/${latestSnapshot}/${u.url}`, '_blank', 'noopener,noreferrer') 
       })
     }
   }
@@ -251,16 +243,13 @@ function onCardContext(e: MouseEvent, u: SiteUpdate) {
     items.push({ label: 'Snapshots', hint: `${u.snapshot_timestamps.length} captured`, onSelect: () => openEditor(u) })
   }
   if (isManager.value) {
-    items.push({ type: 'separator' }, { label: 'Delete site update', danger: true, onSelect: () => void deleteSiteUpdate(u.id) })
+    items.push({ type: 'separator' }, { label: 'Delete site update', danger: true, onSelect: () => confirmDelete(u) })
   }
   ctx.openFromEvent(e, items)
 }
 
 async function initApp() {
   await init()
-  if (auth.isManager.value) {
-    connectRealtime()
-  }
 }
 
 onMounted(initApp)

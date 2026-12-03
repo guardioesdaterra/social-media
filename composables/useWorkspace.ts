@@ -88,7 +88,6 @@ export function useWorkspace() {
     return {
       'Content-Type': 'application/json',
       Authorization: `Bearer ${token ?? ''}`,
-      Origin: import.meta.client ? window.location.origin : '',
     }
   }
 

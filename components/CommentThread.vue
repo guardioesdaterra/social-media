@@ -27,10 +27,10 @@
         {{ comment.body }}
       </p>
 
-      <div class="mt-2 flex flex-wrap items-center gap-1 text-[11px] sm:gap-2 sm:text-[10px]">
+      <div class="mt-2 flex items-center gap-2 text-[10px]">
         <button
           type="button"
-          class="shrink-0 inline-flex min-h-11 items-center gap-1 rounded px-2 text-zinc-400 hover:text-white transition"
+          class="shrink-0 inline-flex items-center gap-1 text-zinc-400 hover:text-white transition"
           @click="$emit('reply', comment)"
         >
           <span class="h-3.5 w-3.5 flex-shrink-0" aria-hidden="true">↳</span>
@@ -39,7 +39,7 @@
         <button
           v-if="canManage(comment)"
           type="button"
-          class="shrink-0 inline-flex min-h-11 items-center gap-1 rounded px-2 text-red-400 hover:text-red-300 transition"
+          class="shrink-0 inline-flex items-center gap-1 text-red-400 hover:text-red-300 transition"
           @click="$emit('resolve', comment.id, !comment.resolved)"
         >
           <span class="h-3.5 w-3.5 flex-shrink-0" aria-hidden="true">
@@ -50,7 +50,7 @@
         <button
           v-if="canDelete(comment)"
           type="button"
-          class="ml-auto inline-flex min-h-11 shrink-0 items-center gap-1 rounded px-2 text-red-400 hover:text-red-300 transition"
+          class="shrink-0 inline-flex items-center gap-1 text-red-400 hover:text-red-300 transition ml-auto"
           @click="$emit('delete', comment.id)"
         >
           ✕ Delete

@@ -15,6 +15,7 @@ const authError = shallowRef<string | null>(null)
 export { session, manager }
 
 let initialized = false
+let authSubscription: { unsubscribe: () => void } | null = null
 
 /**
  * Session + domain gate (`is-manager`).
@@ -51,13 +52,12 @@ export function useSupabaseAuth() {
     }
 
     try {
-    const res = await fetch(edgeFunctionUrl('is-manager'), {
-      method: 'POST',
+      const res = await fetch(edgeFunctionUrl('is-manager'), {
+        method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`,
           'x-client-info': 'eg-social-media/1.0',
-          Origin: window.location.origin,
         },
         body: JSON.stringify({ email: session.value?.user.email ?? '' }),
       })
@@ -109,16 +109,20 @@ export function useSupabaseAuth() {
   }
 
   function subscribe() {
-    if (mock) return
-    supabase.auth.onAuthStateChange((_event, s) => {
+    if (mock || authSubscription) return
+    const { data } = supabase.auth.onAuthStateChange((event, s) => {
       session.value = s
       if (!s) {
         phase.value = 'anonymous'
         manager.value = null
         return
       }
-      void evaluateGate()
+      // Token refreshes keep the same identity: no need to hit the gate again.
+      if (event === 'TOKEN_REFRESHED' && phase.value === 'manager') return
+      // Never await Supabase calls inside this callback (deadlock risk) — defer.
+      setTimeout(() => void evaluateGate(), 0)
     })
+    authSubscription = data.subscription
   }
 
   /** Called once, at application boot (client-side only). */
@@ -206,40 +210,22 @@ export function useSupabaseAuth() {
   async function exchangeCode(): Promise<boolean> {
     try {
       const code = new URL(window.location.href).searchParams.get('code')
-      if (!code) {
-        authError.value = 'No authorization code found in URL.'
-        phase.value = 'anonymous'
-        return false
-      }
-      const { error } = await supabase.auth.exchangeCodeForSession(code)
-      if (error) throw error
-      session.value = (await supabase.auth.getSession()).data.session
-      await evaluateGate()
-      // Persist Google provider tokens server-side so the google-token edge
-      // function can serve them after the session is restored (Supabase drops
-      // provider_token from persisted sessions on refresh).
-      const s = session.value
-      if (s) {
-        const pt = (s as unknown as Record<string, unknown>).provider_token as string | undefined
-        const prt = (s as unknown as Record<string, unknown>).provider_refresh_token as string | undefined
-        if (pt || prt) {
-          void fetch(edgeFunctionUrl('store-provider-token'), {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              Authorization: `Bearer ${s.access_token}`,
-              Origin: window.location.origin,
-            },
-            body: JSON.stringify({
-              provider_token: pt ?? null,
-              provider_refresh_token: prt ?? null,
-              expires_in: 3600,
-            }),
-          }).catch(() => {
-            // Non-fatal — local cache via useGoogleDrive still works this session.
-          })
+      // `detectSessionInUrl` may already have exchanged the one-time code when
+      // the client was created; a second exchange would fail with
+      // "code verifier not found". Reuse the session if it exists.
+      let current = (await supabase.auth.getSession()).data.session
+      if (!current) {
+        if (!code) {
+          authError.value = 'No authorization code found in URL.'
+          phase.value = 'anonymous'
+          return false
         }
+        const { error } = await supabase.auth.exchangeCodeForSession(code)
+        if (error) throw error
+        current = (await supabase.auth.getSession()).data.session
       }
+      session.value = current
+      await evaluateGate()
       return phase.value === 'manager'
     } catch (err) {
       console.error('[auth] exchangeCodeForSession', err)

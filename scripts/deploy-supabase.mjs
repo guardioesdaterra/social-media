@@ -14,7 +14,8 @@
  *      (or `pnpm supabase:deploy`)
  */
 import { spawnSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
+import { join } from 'node:path'
 
 function fail(message) {
   console.error('[deploy-supabase]', message)
@@ -45,6 +46,35 @@ function getProjectRef() {
   }
 }
 
+/** Edge functions the client calls (used when supabase/functions is absent). */
+const KNOWN_FUNCTIONS = [
+  'is-manager',
+  'calendar-get',
+  'calendar-save',
+  'newsletter-get',
+  'newsletter-save',
+  'site-update-get',
+  'site-update-save',
+  'wayback-capture',
+  'wayback-cdx',
+  'store-provider-token',
+  'google-token',
+  'workspace-get',
+  'workspace-save',
+  'comment-save',
+  'notification-get',
+  'tag-notify',
+]
+
+function discoverFunctions() {
+  const dir = join('supabase', 'functions')
+  if (!existsSync(dir)) return KNOWN_FUNCTIONS
+  const found = readdirSync(dir).filter(
+    (name) => !name.startsWith('_') && !name.startsWith('.') && statSync(join(dir, name)).isDirectory(),
+  )
+  return found.length ? found : KNOWN_FUNCTIONS
+}
+
 function main() {
   const projectRef = getProjectRef()
   if (!projectRef) {
@@ -63,28 +93,16 @@ function main() {
     console.warn('[deploy-supabase] db push failed (no local migrations to push) — continuing to deploy edge functions')
   }
 
-  // 2) Deploy edge functions.
-  const functions = [
-    'is-manager',
-    'calendar-get',
-    'calendar-save',
-    'newsletter-get',
-    'newsletter-save',
-    'site-update-get',
-    'site-update-save',
-    'wayback-capture',
-    'wayback-cdx',
-    // Google Drive picker: persist + serve (refresh) the manager's Google tokens.
-    'store-provider-token',
-    'google-token',
-  ]
+  // 2) Deploy edge functions. Prefer whatever lives in supabase/functions
+  //    (so new functions are never forgotten); fall back to the known list.
+  const functions = discoverFunctions()
   for (const name of functions) {
     console.log(`[deploy-supabase] Deploying edge function: ${name}`)
     run('functions', ['deploy', name, '--project-ref', projectRef, '--yes'])
   }
 
   console.log(`[deploy-supabase] Done. Functions deployed to project ${projectRef}.`)
-  console.log('Next: add SUPABASE_URL/SERVICE_ROLE_KEY are injected automatically by Supabase.')
+  console.log('Note: SUPABASE_URL / SERVICE_ROLE_KEY are injected automatically by Supabase.')
   console.log('Then configure Google OAuth in the Supabase dashboard (Auth → Providers → Google)')
   console.log('and add the redirect URL: https://guardioesdaterra.github.io/social-media/auth/callback')
 }

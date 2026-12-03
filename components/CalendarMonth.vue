@@ -16,24 +16,25 @@
     <!-- Weeks -->
     <div class="grid grid-cols-7 gap-1">
       <template v-for="(week, wi) in weeksView" :key="wi">
-          <button
-            v-for="(cell, ci) in week"
-            :key="cell.date"
-            type="button"
-            class="group relative min-h-[62px] rounded-xl overflow-hidden border border-[var(--eg-border)] p-1 text-left transition hover:bg-white/5 sm:min-h-[112px] sm:p-1.5 eg-card-hover eg-glow eg-glow--day"
-            :class="[cellClasses(cell), { 'ring-2 ring-[var(--eg-accent)]': dragOverCell === cell.date }]"
-            :aria-label="cell.aria"
-            :aria-pressed="cell.date === selected"
-            :title="focusTitle(cell)"
-            :style="{ ...focusStyle(cell), '--accent': calAccent }"
-            @click="emit('select', cell.date)"
-            @contextmenu.prevent="onDayContext($event, cell)"
-            @dragover.prevent="onCellDragOver($event, cell)"
-            @drop="onCellDrop($event, cell)"
-            @mousemove="trackGlow"
-            @mouseleave="clearGlow"
-          >
-            <div class="eg-glow__circle" aria-hidden="true" />
+        <div
+          v-for="cell in week"
+          :key="cell.date"
+          role="button"
+          tabindex="0"
+          class="group relative min-h-[62px] rounded-xl overflow-hidden border border-[var(--eg-border)] p-1 text-left transition hover:bg-white/5 sm:min-h-[112px] sm:p-1.5 eg-card-hover"
+          :class="[cellClasses(cell), { 'ring-2 ring-[var(--eg-accent)]': dragOverCell === cell.date }]"
+          :aria-label="cell.aria"
+          :aria-pressed="cell.date === selected"
+          :title="focusTitle(cell)"
+          :style="focusStyle(cell)"
+          @click="emit('select', cell.date)"
+          @keydown.enter.self.prevent="emit('select', cell.date)"
+          @keydown.space.self.prevent="emit('select', cell.date)"
+          @contextmenu.prevent="onDayContext($event, cell)"
+          @dragover.prevent="onCellDragOver($event, cell)"
+          @dragleave="onCellDragLeave($event, cell)"
+          @drop.prevent="onCellDrop($event, cell)"
+        >
           <span class="flex items-start justify-between gap-1">
             <span
               class="inline-grid h-5 min-w-5 place-items-center rounded-full px-1 text-[11px] font-semibold sm:h-6 sm:min-w-6 sm:text-xs"
@@ -49,22 +50,23 @@
 
           <!-- Item chips (desktop) -->
           <span class="mt-1 hidden flex-col gap-0.5 sm:flex">
-            <span
+            <button
               v-for="item in cell.previews"
               :key="item.id"
+              type="button"
               :data-item-id="item.id"
               :data-item-kind="item.kind"
-              class="flex items-center gap-1 truncate rounded px-1 py-0.5 text-[10px] leading-tight cursor-pointer cursor-move"
+              class="flex w-full items-center gap-1 truncate rounded px-1 py-0.5 text-left text-[10px] leading-tight cursor-grab active:cursor-grabbing"
               :style="{ background: itemColor(item) + '26', color: itemColor(item), opacity: dragSource?.id === item.id ? 0.4 : 1 }"
               draggable="true"
               @dragstart="onItemDragStart($event, item)"
               @dragend="onItemDragEnd"
-              @click="openItem(item)"
+              @click.stop="openItem(item)"
             >
               <span class="h-1.5 w-1.5 shrink-0 rounded-full" :style="{ background: itemColor(item) }" />
               <span class="truncate text-zinc-200">{{ item.title || '(no title)' }}</span>
-              <span v-if="item.time" class="ml-auto text-[9px] opacity-70">{{ item.time.slice(11, 16) }}</span>
-            </span>
+              <span v-if="item.time && timeLabel(item.time)" class="ml-auto text-[9px] opacity-70">{{ timeLabel(item.time) }}</span>
+            </button>
             <span v-if="cell.more > 0" class="px-1 text-[10px] text-zinc-500">+{{ cell.more }} more</span>
           </span>
 
@@ -78,7 +80,7 @@
               :style="{ background: itemColor(item) }"
             />
           </span>
-        </button>
+        </div>
       </template>
     </div>
   </section>
@@ -88,11 +90,11 @@
 import type { CalendarItem, Topic } from '~/lib/types'
 import type { ContextMenuEntry } from '~/composables/useContextMenu'
 import type { PresenceUser } from '~/composables/usePresence'
-import { DOW_FULL, DOW_SHORT, MONTHS, itemKindColor, itemKindLabel } from '~/lib/types'
-import { buildMonthGrid, monthLabel, todayIso, parseIsoDay, toIsoDay, dayLabel, daysInMonth } from '~/lib/calendar'
+import { DOW_FULL, DOW_SHORT, itemKindColor, itemKindLabel } from '~/lib/types'
+import { buildMonthGrid, todayIso, parseIsoDay, dayLabel, timeLabel } from '~/lib/calendar'
 import { avatarColor } from '~/lib/colors'
-import { computed, reactive, ref, toRefs, watch } from 'vue'
-import { useGlow } from '~/composables/useGlow'
+import { computed, ref } from 'vue'
+import { useNow } from '@vueuse/core'
 
 const props = defineProps<{
   cursor: string
@@ -116,46 +118,15 @@ type CalendarMonthEmits = {
 
 const emit = defineEmits<CalendarMonthEmits>()
 
-const toast = useToast()
 const auth = useSupabaseAuth()
 const ctx = useContextMenu()
 const { copyText } = useCopyText()
 const isManager = computed(() => auth.phase.value === 'manager')
 
-const { year, month } = toRefs(
-  reactive({
-    year: parseIsoDay(props.cursor).year,
-    month: parseIsoDay(props.cursor).month,
-  }),
-)
-
-watch(
-  () => props.cursor,
-  (v) => {
-    const p = parseIsoDay(v)
-    year.value = p.year
-    month.value = p.month
-  },
-)
-
-const years = computed(() => {
-  const now = new Date().getFullYear()
-  return Array.from({ length: 9 }, (_, i) => now - 2 + i)
-})
+const year = computed(() => parseIsoDay(props.cursor).year)
+const month = computed(() => parseIsoDay(props.cursor).month)
 
 const grid = computed(() => buildMonthGrid(year.value, month.value))
-
-const monthItemCount = computed(() => {
-  let n = 0
-  const itemsByDay = props.itemsByDay || new Map<string, CalendarItem[]>()
-  const monthKey = `${String(year.value).padStart(4, '0')}-${String(month.value).padStart(2, '0')}`
-  for (const list of itemsByDay.values()) {
-    for (const item of list) {
-      if (item.day.slice(0, 7) === monthKey) n++
-    }
-  }
-  return n
-})
 
 const topicMap = computed(() => {
   const m = new Map<string, Topic>()
@@ -192,7 +163,7 @@ const cellsView = computed<CellView[]>(() => {
       count: list.length,
       previews: list.slice(0, 3),
       more: Math.max(0, list.length - 3),
-      aria: `${c.date}, ${list.length} item${list.length === 1 ? '' : 's'}`,
+      aria: `${dayLabel(c.date)}, ${list.length} item${list.length === 1 ? '' : 's'}`,
     }
   })
 })
@@ -204,10 +175,12 @@ const weeksView = computed(() => {
   return out
 })
 
-const today = todayIso()
-
-const { trackGlow, clearGlow } = useGlow()
-const calAccent = 'var(--eg-cal-accent)'
+// Re-evaluated every minute so "today" stays right after midnight.
+const nowTick = useNow({ interval: 60_000 })
+const today = computed(() => {
+  void nowTick.value
+  return todayIso()
+})
 
 const dragSource = ref<{ id: string; kind: string; day: string } | null>(null)
 const dragOverCell = ref<string | null>(null)
@@ -238,7 +211,7 @@ function focusTitle(cell: CellView): string {
 }
 
 function dayNumberClass(cell: CellView) {
-  if (cell.date === today) return 'bg-[var(--eg-accent)] text-black'
+  if (cell.date === today.value) return 'bg-[var(--eg-accent)] text-black'
   if (cell.date === props.selected) return 'bg-white/15 text-white'
   if (cell.weekday === 0) return 'text-red-300/80'
   return 'text-zinc-300'
@@ -246,10 +219,6 @@ function dayNumberClass(cell: CellView) {
 
 /** Open the right editor for a calendar item kind. */
 function openItem(item: CalendarItem) {
-  if (item.kind === 'post') {
-    emit('edit-item', item)
-    return
-  }
   emit('edit-item', item)
 }
 
@@ -289,7 +258,7 @@ function onDayContext(e: MouseEvent, cell: CellView) {
   items.push(
     { type: 'separator' },
     { label: 'View this week', onSelect: () => emit('view-week', cell.date) },
-    { label: 'Go to today', onSelect: () => emit('cursor', today) },
+    { label: 'Go to today', onSelect: () => emit('cursor', today.value) },
     { type: 'separator' },
     { label: 'Copy date', onSelect: () => void copyText(dayLabel(cell.date), 'Date copied.') },
     { label: 'Copy ISO date', hint: cell.date, onSelect: () => void copyText(cell.date, 'Date copied.') },
@@ -297,76 +266,40 @@ function onDayContext(e: MouseEvent, cell: CellView) {
   ctx.openFromEvent(e, items)
 }
 
-function shift(delta: number) {
-  let m = month.value + delta
-  let y = year.value
-  while (m < 1) {
-    m += 12
-    y -= 1
-  }
-  while (m > 12) {
-    m -= 12
-    y += 1
-  }
-  if (y < years.value[0]! || y > years.value[years.value.length - 1]!) {
-    toast.info('The planner covers 2024–2032.')
-    return
-  }
-  go(y, m)
-}
-
-function go(y: number, m: number) {
-  const day = Math.min(parseIsoDay(props.cursor).day, daysInMonth(y, m))
-  const next = toIsoDay(y, m, day)
-  year.value = y
-  month.value = m
-  emitCursor(next)
-}
-
-function emitCursor(iso: string) {
-  emit('cursor', iso)
-}
-
-function goToday() {
-  const t = parseIsoDay(today)
-  year.value = t.year
-  month.value = t.month
-  emitCursor(today)
-}
-
 /** Drag: item chip picked up. */
 function onItemDragStart(e: DragEvent, item: CalendarItem) {
   dragSource.value = { id: item.id, kind: item.kind, day: item.day }
   e.dataTransfer?.setData('application/json', JSON.stringify({ id: item.id, kind: item.kind, day: item.day }))
-  e.dataTransfer!.effectAllowed = 'move'
+  if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move'
 }
 
 /** Drag: item chip released. */
 function onItemDragEnd() {
   dragSource.value = null
+  dragOverCell.value = null
 }
 
 /** Drag: over a day cell. */
 function onCellDragOver(e: DragEvent, cell: CellView) {
   e.preventDefault()
-  e.dataTransfer!.dropEffect = 'move'
+  if (e.dataTransfer) e.dataTransfer.dropEffect = 'move'
   dragOverCell.value = cell.date
 }
 
 /** Drag: dropped onto a day cell → move the item. */
 function onCellDrop(_e: DragEvent, cell: CellView) {
-  if (!dragSource.value) return
   dragOverCell.value = null
-  if (dragSource.value.day === cell.date) return
-  emit('move-item', dragSource.value.id, dragSource.value.kind, cell.date)
+  if (!dragSource.value) return
+  const src = dragSource.value
   dragSource.value = null
+  if (src.day === cell.date) return
+  emit('move-item', src.id, src.kind, cell.date)
 }
 
-function onYear(e: Event) {
-  go(Number((e.target as HTMLSelectElement).value), month.value)
+function onCellDragLeave(e: DragEvent, cell: CellView) {
+  // Ignore leave events fired when moving over the cell's own children.
+  if ((e.currentTarget as HTMLElement | null)?.contains(e.relatedTarget as Node | null)) return
+  if (dragOverCell.value === cell.date) dragOverCell.value = null
 }
 
-function onMonth(e: Event) {
-  go(year.value, Number((e.target as HTMLSelectElement).value))
-}
 </script>

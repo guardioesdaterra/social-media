@@ -1,10 +1,9 @@
 <template>
   <div class="mx-auto flex max-w-md flex-col items-center py-16 text-center">
     <img
-      src="/EG-Logo.webp"
+      :src="logoSrc"
       alt="Earth Guardians"
       class="h-12 w-12 sm:h-16 sm:w-16 shrink-0 rounded-2xl object-contain"
-      aria-hidden="true"
     />
     <h1 class="mt-5 text-2xl font-semibold text-white">Social Media</h1>
     <p class="mt-1.5 text-sm text-zinc-400">Editorial calendar for @earthguardians</p>
@@ -20,6 +19,7 @@
       <button
         class="eg-btn-primary mt-5 w-full !py-2.5"
         :disabled="busy"
+        :aria-busy="busy"
         @click="onSignIn"
       >
         <svg viewBox="0 0 24 24" class="h-4 w-4" aria-hidden="true">
@@ -31,16 +31,16 @@
         Continue with Google
       </button>
 
-      <p v-if="authError" class="mt-4 rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-200">
+      <p v-if="authError" class="mt-4 rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-200" role="alert">
         {{ authError }}
       </p>
-      <p v-if="loginError" class="mt-4 rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-200">
+      <p v-if="loginError && loginError !== authError" class="mt-4 rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-200">
         {{ loginError }}
       </p>
-      <p v-if="status" class="mt-4 text-xs text-zinc-500">{{ status }}</p>
+      <p v-if="status" class="mt-4 text-xs text-zinc-500" role="status">{{ status }}</p>
     </div>
 
-    <NuxtLink to="/" class="mt-6 text-xs text-zinc-600 hover:text-zinc-400">← Back</NuxtLink>
+    
   </div>
 </template>
 
@@ -50,6 +50,9 @@ import { useRouter, useRoute } from 'vue-router'
 import { MANAGER_DOMAIN } from '~/lib/constants'
 import { useSupabaseAuth } from '~/composables/useSupabaseAuth'
 import { usePopupAuth } from '~/composables/usePopupAuth'
+import { publicAsset } from '~/lib/assets'
+
+const logoSrc = publicAsset('EG-Logo.webp')
 const { authError, signInWithGoogle, bootstrap, phase } = useSupabaseAuth()
 const { signInWithPopup } = usePopupAuth()
 const router = useRouter()
@@ -78,7 +81,7 @@ async function onSignIn() {
   loginError.value = ''
   
   try {
-    if (isEmbedded) {
+    if (isEmbedded.value) {
       // Popup mode for embedded contexts
       const result = await signInWithPopup()
       if (result.success) {

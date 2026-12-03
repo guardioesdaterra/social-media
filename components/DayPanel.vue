@@ -47,7 +47,7 @@
               <span v-if="item.status" class="inline-flex items-center rounded px-1.5 py-0 text-[9px] font-medium leading-none" :style="{ background: statusColor(item.status) + '15', color: statusColor(item.status) }">
                 {{ itemStatusLabel(item.status) }}
               </span>
-              <span v-if="item.time" class="ml-auto shrink-0 whitespace-nowrap text-[10px] text-zinc-500 tabular-nums">{{ item.time.slice(11, 16) }}</span>
+              <span v-if="item.time" class="ml-auto shrink-0 whitespace-nowrap text-[10px] text-zinc-500 tabular-nums">{{ timeLabel(item.time) }}</span>
               <span v-if="!item.time && item.kind === 'post'" class="ml-auto shrink-0 whitespace-nowrap text-[10px] text-zinc-500">All day</span>
             </div>
 
@@ -62,15 +62,15 @@
                   :key="tag"
                   class="rounded bg-white/[0.05] px-1 py-0 text-[9px] text-zinc-300"
                 >
-                  #{{ tag }}
+                  #{{ tag.replace(/^#+/, '') }}
                 </span>
               </div>
               <div v-if="postOf(item)?.image_base64 || postOf(item)?.video_base64" class="mt-2 flex items-center gap-2">
                 <template v-if="postOf(item)?.video_base64">
                   <video
                     :src="postOf(item)?.video_base64 ?? undefined"
-                    alt=""
                     class="h-12 w-16 rounded object-cover border border-[var(--eg-border)]"
+                    preload="metadata"
                     muted playsinline
                   />
                 </template>
@@ -84,6 +84,7 @@
                 <button
                   class="ml-auto eg-btn-ghost !px-1.5 !py-1 text-[10px] text-red-400 hover:text-red-300"
                   title="Remove media"
+                  aria-label="Remove media"
                   @click.stop="removeMedia(postOf(item)?.id)"
                 >
                   ✕
@@ -91,6 +92,7 @@
                 <button
                   class="eg-btn-ghost !px-1.5 !py-1 text-[10px] text-zinc-400 hover:text-zinc-200"
                   title="Download full quality"
+                  aria-label="Download media in full quality"
                   @click.stop="downloadMedia(postOf(item)?.id)"
                 >
                   ⤓
@@ -106,8 +108,8 @@
 
             <!-- Site update-specific body -->
             <div v-else-if="item.kind === 'site_update'">
-              <p v-if="item.site_update.slug" class="mt-1 break-all text-[11px] text-zinc-400">{{ item.site_update.slug }}</p>
-              <p v-if="item.site_update.url" class="mt-1 break-all text-[11px] text-zinc-400">{{ item.site_update.url }}</p>
+              <p v-if="item.site_update.slug" class="mt-1 text-[10px] text-zinc-500">{{ item.site_update.slug }}</p>
+              <p v-if="item.site_update.url" class="mt-1 text-[10px] text-zinc-500">{{ item.site_update.url }}</p>
             </div>
 
             <div class="mt-2.5 flex items-center gap-2">
@@ -135,7 +137,7 @@
 <script setup lang="ts">
 import type { CalendarItem, CalendarItemKind, CalendarItemPost, CalendarPost, PostStatus, Topic } from '~/lib/types'
 import type { ContextMenuEntry } from '~/composables/useContextMenu'
-import { dayLabel } from '~/lib/calendar'
+import { dayLabel, timeLabel } from '~/lib/calendar'
 import { statusLabel } from '~/lib/types'
 import { computed, ref } from 'vue'
 import { useSupabaseAuth } from '~/composables/useSupabaseAuth'
@@ -199,7 +201,9 @@ function postOf(item: CalendarItem): CalendarPost | null {
 }
 
 function itemStatusLabel(status: string | null): string {
-  return status ? statusLabel(status as PostStatus) : ''
+  if (!status) return ''
+  const label = statusLabel(status as PostStatus)
+  return label.charAt(0).toUpperCase() + label.slice(1)
 }
 
 const statusColors: Record<string, string> = {
@@ -218,7 +222,7 @@ function statusColor(status: string): string {
 }
 
 async function confirmDelete(id: string) {
-  if (window.confirm('Delete this post?')) {
+  if (window.confirm('Delete this post? This cannot be undone.')) {
     emit('delete', id)
   }
 }
