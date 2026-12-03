@@ -10,10 +10,9 @@ const TZ_KEY = 'eg-app-timezone'
 
 const DEFAULT_TZ = 'UTC'
 
-/** Expanded list of major world timezones for the header clock picker. */
+/** Curated list of IANA timezones for the header clock picker (all valid). */
 export const WORLD_TIMEZONES: string[] = [
   'UTC',
-  'America/Nome',
   'America/Anchorage',
   'America/Los_Angeles',
   'America/Denver',
@@ -22,49 +21,46 @@ export const WORLD_TIMEZONES: string[] = [
   'America/Toronto',
   'America/Halifax',
   'America/Sao_Paulo',
-  'America/Buenos_Aires',
-  'Atlantic/South_Georgia',
+  'America/Argentina/Buenos_Aires',
   'Atlantic/Azores',
-  'Europe/Reykjavik',
+  'Atlantic/Reykjavik',
   'Europe/Dublin',
   'Europe/London',
   'Europe/Berlin',
   'Europe/Rome',
-  'Europe/Moscow',
   'Europe/Istanbul',
+  'Europe/Moscow',
+  'Africa/Lagos',
+  'Africa/Nairobi',
   'Asia/Dubai',
-  'Asia/Muscat',
   'Asia/Karachi',
-  'Asia/Colombo',
+  'Asia/Kolkata',
   'Asia/Dhaka',
-  'Asia/Rangun',
   'Asia/Bangkok',
-  'Asia/Ho_Chi_Minh',
-  'Asia/Kuala_Lumpur',
+  'Asia/Singapore',
   'Asia/Shanghai',
   'Asia/Seoul',
   'Asia/Tokyo',
-  'Asia/Yakutsk',
   'Australia/Perth',
-  'Australia/Darwin',
   'Australia/Sydney',
-  'Australia/Broken_Hill',
-  'Australia/Lord_Howe',
-  'Australia/Brisbane',
-  'Australia/Hobart',
-  'Australia_Current',
-  'Pacific/Guam',
-  'Pacific/Honolulu',
   'Pacific/Auckland',
-  'Pacific/Fiji',
-  'Pacific/Chatham',
+  'Pacific/Honolulu',
 ]
+
+function isValidTimezone(tz: string): boolean {
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone: tz })
+    return true
+  } catch {
+    return false
+  }
+}
 
 function readTimezone(): string {
   if (!import.meta.client) return DEFAULT_TZ
   try {
     const stored = localStorage.getItem(TZ_KEY)
-    if (stored) return stored
+    if (stored && isValidTimezone(stored)) return stored
   } catch {
     // ignore
   }
@@ -80,67 +76,58 @@ function writeTimezone(tz: string): void {
   }
 }
 
+// Shared across every `useAppClock()` caller so all consumers tick together.
+const timezone = ref<string>(DEFAULT_TZ)
+const now = ref<Date>(new Date())
 let timer: ReturnType<typeof setInterval> | null = null
+let consumers = 0
+let tzHydrated = false
 
 export function useAppClock() {
-  const timezone = ref<string>(readTimezone())
-  const now = ref<Date>(new Date())
+  if (import.meta.client && !tzHydrated) {
+    tzHydrated = true
+    timezone.value = readTimezone()
+  }
 
   const isUtc = computed(() => timezone.value === 'UTC')
 
-  const formatted = computed(() => {
-    return new Intl.DateTimeFormat('en-GB', {
-      weekday: 'short',
-      day: '2-digit',
-      month: 'short',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-      hour12: false,
+  const formatted = computed(() =>
+    new Intl.DateTimeFormat('en-GB', {
+      weekday: 'short', day: '2-digit', month: 'short', year: 'numeric',
+      hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false,
       timeZone: timezone.value,
-    }).format(now.value)
-  })
+    }).format(now.value),
+  )
 
-  const timeOnly = computed(() => {
-    return new Intl.DateTimeFormat('en-GB', {
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-      hour12: false,
+  const timeOnly = computed(() =>
+    new Intl.DateTimeFormat('en-GB', {
+      hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false,
       timeZone: timezone.value,
-    }).format(now.value)
-  })
+    }).format(now.value),
+  )
 
   const tzLabel = computed(() => {
     try {
-      return new Intl.DateTimeFormat('en-US', { timeZone: timezone.value, timeZoneName: 'longOffset' }).format(now.value)
+      return new Intl.DateTimeFormat('en-US', { timeZone: timezone.value, timeZoneName: 'longOffset' })
+        .formatToParts(now.value)
+        .find((p) => p.type === 'timeZoneName')?.value ?? timezone.value
     } catch {
       return timezone.value
     }
   })
 
-  function tick() {
-    now.value = new Date()
-  }
-
   function setTimezone(tz: string): void {
+    if (!isValidTimezone(tz)) return
     timezone.value = tz
     writeTimezone(tz)
   }
 
-  /** Convert the current time to another timezone and return formatted string. */
+  /** Format the current time in another timezone. */
   function convertTime(tz: string): string {
     try {
       return new Intl.DateTimeFormat('en-GB', {
-        weekday: 'short',
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit',
-        hour12: false,
+        weekday: 'short', day: '2-digit', month: 'short', year: 'numeric',
+        hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false,
         timeZone: tz,
       }).format(now.value)
     } catch {
@@ -149,23 +136,25 @@ export function useAppClock() {
   }
 
   function start(): void {
-    if (timer) return
-    tick()
-    timer = setInterval(tick, 1000)
+    now.value = new Date()
+    if (!timer) timer = setInterval(() => { now.value = new Date() }, 1000)
   }
 
   function stop(): void {
-    if (timer) {
+    if (consumers === 0 && timer) {
       clearInterval(timer)
       timer = null
     }
   }
 
   onMounted(() => {
-    if (import.meta.client) start()
+    if (!import.meta.client) return
+    consumers += 1
+    start()
   })
 
   onUnmounted(() => {
+    consumers = Math.max(0, consumers - 1)
     stop()
   })
 

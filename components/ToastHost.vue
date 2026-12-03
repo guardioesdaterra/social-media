@@ -1,6 +1,6 @@
 <template>
   <div
-    class="pointer-events-none fixed inset-x-0 bottom-0 z-[250] flex flex-col items-center gap-2 px-4 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))]"
+    class="pointer-events-none fixed inset-x-0 bottom-0 z-[70] flex flex-col items-center gap-2 px-4 pb-5"
     aria-live="polite"
     aria-atomic="true"
   >
@@ -15,8 +15,7 @@
         <span class="mt-0.5 shrink-0" aria-hidden="true">{{ icon(t.tone) }}</span>
         <span class="flex-1">{{ t.text }}</span>
         <button
-          type="button"
-          class="-mr-1 flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded p-2.5 text-current transition hover:opacity-100"
+          class="-mr-1 shrink-0 rounded p-1 text-current opacity-60 hover:opacity-100"
           aria-label="Dismiss"
           @click="dismiss(t.id)"
         >

@@ -156,3 +156,11 @@ export function isoWeekNumber(iso: string): number {
 export function monthsOfYear(year: number): { year: number; month: number; label: string }[] {
   return MONTHS.map((label, i) => ({ year, month: i + 1, label: `${MONTHS_SHORT[i]} ${year}` }))
 }
+
+/** `HH:mm` of either a bare `HH:mm` value or an ISO datetime (`YYYY-MM-DDTHH:mm…`). */
+export function timeLabel(value: string | null | undefined): string {
+  if (!value) return ''
+  if (/^\d{2}:\d{2}/.test(value)) return value.slice(0, 5)
+  const t = value.indexOf('T')
+  return t >= 0 ? value.slice(t + 1, t + 6) : ''
+}

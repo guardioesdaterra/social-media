@@ -40,7 +40,7 @@
               </span>
               <button
                 type="button"
-                class="flex min-h-11 min-w-11 items-center justify-center rounded p-2.5 text-zinc-400 hover:text-white transition"
+                class="rounded p-1 text-zinc-400 hover:text-white transition"
                 aria-label="Close commentary"
                 @click="closeDrawer"
               >
@@ -87,11 +87,11 @@
           </div>
 
           <!-- Compose area -->
-          <div class="shrink-0 border-t border-[var(--eg-border)] px-4 py-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))]">
+          <div class="shrink-0 border-t border-[var(--eg-border)] px-4 py-4">
             <!-- Reply indicator -->
             <div v-if="replyingTo" class="mb-2 flex items-center justify-between rounded bg-zinc-800 px-3 py-1.5 text-xs text-zinc-400">
               <span>Replying to <strong class="text-white">{{ replyingTo.author_email }}</strong></span>
-              <button type="button" class="flex min-h-11 min-w-11 items-center justify-center rounded p-2.5 text-zinc-400 hover:text-white" aria-label="Cancel reply" @click="replyingTo = null">✕</button>
+              <button type="button" class="text-zinc-500 hover:text-white" @click="replyingTo = null">✕</button>
             </div>
 
             <div class="flex items-end gap-2">
@@ -115,7 +115,7 @@
                 <span v-else>Send</span>
               </button>
             </div>
-            <p class="mt-1.5 text-[10px] text-zinc-600 hidden sm:block">Ctrl+Enter to submit</p>
+            <p class="mt-1.5 text-[10px] text-zinc-600">Ctrl+Enter to submit</p>
 
             <p v-if="saveError" class="mt-2 text-xs text-red-400">{{ saveError }}</p>
           </div>

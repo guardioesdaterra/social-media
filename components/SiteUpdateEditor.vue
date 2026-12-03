@@ -1,6 +1,6 @@
 <template>
   <Transition name="modal">
-    <div v-if="open" class="fixed inset-0 z-50" @click.self="close">
+    <div v-if="open" class="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label="Site update editor" @click.self="close">
       <div class="absolute inset-0 bg-black/55 backdrop-blur-2xl" aria-hidden="true" />
 
       <div class="eg-sheet absolute inset-0 flex flex-col overflow-hidden sm:inset-4 lg:inset-8">
@@ -19,7 +19,7 @@
 
         <!-- Form (left / mobile-first stacked) — Preview (right / desktop side-by-side) -->
         <div ref="paneContainer" class="relative flex flex-col h-full min-w-0 lg:flex-row" :style="dividerStyle">
-          <form id="siteupdate-editor-form" @submit.prevent="handleSubmit" class="flex-1 min-h-0 min-w-0 overflow-y-auto overscroll-contain" :class="{ 'lg:w-full': !previewOpen, 'max-lg:hidden': previewOpen }">
+          <form id="siteupdate-editor-form" @submit.prevent="handleSubmit" class="flex-1 min-h-0 min-w-0 overflow-y-auto" :class="{ 'lg:w-full': !previewOpen }">
             <div class="mx-auto w-full max-w-xl space-y-6 px-4 py-6 sm:px-6 lg:max-w-none lg:px-0 lg:py-0">
               <DetailsSection :form="form" />
               <ContentSection :form="form" />
@@ -68,8 +68,7 @@
 
 <script setup lang="ts">
 import type { SiteUpdate, SiteUpdateDraft } from '~/lib/types'
-import { computed, reactive, ref, watch } from 'vue'
-import { useSupabaseAuth } from '~/composables/useSupabaseAuth'
+import { computed, reactive, ref, toRef, watch } from 'vue'
 import { useModalShell } from '~/composables/useModalShell'
 import type { SiteUpdateForm } from './siteupdate-editor/types'
 import DetailsSection from './siteupdate-editor/DetailsSection.vue'
@@ -80,8 +79,11 @@ import SiteUpdatePreview from './siteupdate-editor/SiteUpdatePreview.vue'
 const props = defineProps<{
   open: boolean
   siteUpdate: SiteUpdate | null
+  /** True while the parent is persisting the draft. */
+  saving?: boolean
 }>()
 
+const toast = useToast()
 const emit = defineEmits<{
   save: [draft: SiteUpdateDraft]
   delete: [id: string]
@@ -89,8 +91,6 @@ const emit = defineEmits<{
   'update:open': [open: boolean]
 }>()
 
-const { phase } = useSupabaseAuth()
-const canEdit = computed(() => phase.value === 'manager')
 
 const form = reactive<SiteUpdateForm>({
   id: '',
@@ -105,7 +105,6 @@ const form = reactive<SiteUpdateForm>({
   last_diff: '',
 })
 
-const saving = ref(false)
 const previewOpen = ref(typeof window === 'undefined' || window.innerWidth >= 1024)
 const resizing = ref(false)
 const paneContainer = ref<HTMLElement | null>(null)
@@ -116,8 +115,8 @@ const dividerStyle = computed(() => ({ '--pane-width': `${paneWidth.value}%` }))
 function close() {
   emit('update:open', false)
 }
-// Escape closes the editor, and the page behind it can't scroll while it's open.
-useModalShell(computed(() => props.open), close)
+
+useModalShell(toRef(props, 'open'), close)
 
 watch(
   () => props.open,
@@ -128,7 +127,6 @@ watch(
 
 function resetForm() {
   const u = props.siteUpdate
-  saving.value = false
   form.id = u?.id ?? ''
   form.title = u?.title ?? ''
   form.slug = u?.slug ?? ''
@@ -143,7 +141,7 @@ function resetForm() {
 
 async function handleSubmit() {
   if (!form.title || !form.slug || !form.content) {
-    alert('Title, slug and content are required.')
+    toast.error('Title, slug and content are required.')
     return
   }
 
@@ -155,21 +153,12 @@ async function handleSubmit() {
     status: form.status,
     published_at: form.published_at || null,
     url: form.url || null,
-    wayback_url: form.url || null,
+    wayback_url: form.wayback_url || form.url || null,
     snapshot_timestamps: form.snapshot_timestamps,
     last_diff: form.last_diff || null,
   }
 
-  saving.value = true
   emit('save', draft)
-}
-
-async function handleDelete() {
-  if (!props.siteUpdate?.id) return
-  if (window.confirm('Delete this site update?')) {
-    emit('delete', props.siteUpdate.id)
-    close()
-  }
 }
 
 /* ——— resizable form / preview divider (desktop) ——— */

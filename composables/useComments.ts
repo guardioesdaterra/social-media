@@ -67,7 +67,6 @@ export function useComments() {
     return {
       'Content-Type': 'application/json',
       Authorization: `Bearer ${session.value?.access_token ?? ''}`,
-      Origin: import.meta.client ? window.location.origin : '',
     }
   }
 

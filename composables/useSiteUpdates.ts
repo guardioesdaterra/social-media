@@ -67,7 +67,6 @@ export function useSiteUpdates() {
     const res = await fetch(edgeFunctionUrl(path), {
       ...init,
       headers: {
-        Origin: window.location.origin,
         ...(await authHeaders()),
         ...((init.headers as Record<string, string> | undefined) || {}),
       },
@@ -135,10 +134,12 @@ export function useSiteUpdates() {
       if (mock) {
         if (action.action === 'delete_site_update') {
           mCalendar.deleteSiteUpdate(action.id!)
+          siteUpdates.value = siteUpdates.value.filter((u) => u.id !== action.id)
           lastSync.value = new Date()
           return { ok: true }
         }
         const row = mCalendar.saveSiteUpdate(action.site_update!)
+        replaceSiteUpdate(row)
         lastSync.value = new Date()
         return { ok: true, site_update: row }
       }
@@ -176,12 +177,14 @@ export function useSiteUpdates() {
         'postgres_changes',
         { event: '*', schema: 'public', table: 'site_updates' },
         (payload) => {
-          const row = payload.new as SiteUpdate | undefined
-          if (!row?.id) return
           if (payload.eventType === 'DELETE') {
-            siteUpdates.value = siteUpdates.value.filter((u) => u.id !== row.id)
+            const oldId = (payload.old as Partial<SiteUpdate> | undefined)?.id
+            if (oldId) siteUpdates.value = siteUpdates.value.filter((u) => u.id !== oldId)
+            lastSync.value = new Date()
             return
           }
+          const row = payload.new as SiteUpdate | undefined
+          if (!row?.id) return
           replaceSiteUpdate(row)
           lastSync.value = new Date()
           realtimeStatus.value = 'live'

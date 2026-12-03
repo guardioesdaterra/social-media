@@ -5,28 +5,41 @@
     class="fixed inset-0 z-[100]"
     @contextmenu.prevent="close"
     @pointerdown.capture="onOutsidePointer"
-    @wheel.capture="onOutsideWheel"
+    @wheel.capture="close"
+    @touchstart.capture="close"
     @keydown="onKeydown"
   >
     <div
       ref="el"
       role="menu"
       tabindex="-1"
-      class="fixed min-w-[220px] max-w-[min(300px,calc(100vw-16px))] max-h-[min(70dvh,480px)] overflow-y-auto overscroll-contain rounded-xl border border-[var(--eg-border)] bg-[var(--eg-panel)]/95 py-1 shadow-2xl shadow-black/60 backdrop-blur-md outline-none"
+      class="fixed min-w-[220px] max-w-[min(300px,calc(100vw-16px))] rounded-xl border border-[var(--eg-border)] bg-[var(--eg-panel)]/95 py-1 shadow-2xl shadow-black/60 backdrop-blur-md outline-none"
       :style="{ left: pos.x + 'px', top: pos.y + 'px' }"
       :aria-label="menuLabel"
     >
       <template v-for="(item, i) in menu.items" :key="i">
         <div v-if="isSeparator(item)" class="my-1 h-px bg-white/10" role="separator" />
+        <div
+          v-else-if="isHeading(item)"
+          class="flex items-center justify-between gap-6 px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-wider text-zinc-500"
+          role="presentation"
+        >
+          <span>{{ item.label }}</span>
+          <span v-if="item.hint" class="font-normal normal-case">{{ item.hint }}</span>
+        </div>
         <button
           v-else
           type="button"
           role="menuitem"
-          class="flex w-full items-center justify-between gap-6 px-3 py-1.5 text-left text-sm transition hover:bg-white/10 focus:bg-white/10 focus:outline-none min-h-11 sm:min-h-0"
+          :aria-checked="item.checked ? 'true' : undefined"
+          class="flex w-full items-center justify-between gap-6 px-3 py-1.5 text-left text-sm transition hover:bg-white/10 focus:bg-white/10 focus:outline-none"
           :class="item.danger ? 'text-red-400 hover:text-red-300' : 'text-zinc-200'"
           @click="run(item)"
         >
-          <span class="truncate">{{ item.label }}</span>
+          <span class="flex min-w-0 items-center gap-2">
+            <span class="w-3 shrink-0 text-[var(--eg-accent)]" aria-hidden="true">{{ item.checked ? '✓' : '' }}</span>
+            <span class="truncate">{{ item.label }}</span>
+          </span>
           <span v-if="item.hint" class="shrink-0 text-[10px] text-zinc-500">{{ item.hint }}</span>
         </button>
       </template>
@@ -36,12 +49,8 @@
 
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
-import type { ContextMenuItem, ContextMenuSeparator } from '~/composables/useContextMenu'
+import type { ContextMenuHeading, ContextMenuItem, ContextMenuSeparator } from '~/composables/useContextMenu'
 import { useContextMenu } from '~/composables/useContextMenu'
-import { useLongPressContextMenu } from '~/composables/useLongPressContextMenu'
-
-// Long-press → contextmenu, so the menu above is reachable on touch.
-useLongPressContextMenu()
 
 const { menu, close } = useContextMenu()
 
@@ -56,6 +65,10 @@ function isSeparator(item: unknown): item is ContextMenuSeparator {
   return (item as ContextMenuSeparator)?.type === 'separator'
 }
 
+function isHeading(item: unknown): item is ContextMenuHeading {
+  return (item as ContextMenuHeading)?.type === 'heading'
+}
+
 function menuButtons(): HTMLButtonElement[] {
   if (!el.value) return []
   return Array.from(el.value.querySelectorAll<HTMLButtonElement>('[role="menuitem"]'))
@@ -68,13 +81,6 @@ function run(item: ContextMenuItem) {
 }
 
 function onOutsidePointer(e: PointerEvent) {
-  if (el.value?.contains(e.target as Node)) return
-  close()
-}
-
-/** Scrolling the menu itself must scroll it, not dismiss it (the timezone
- *  list is thousands of px tall inside a 70dvh box). */
-function onOutsideWheel(e: WheelEvent) {
   if (el.value?.contains(e.target as Node)) return
   close()
 }

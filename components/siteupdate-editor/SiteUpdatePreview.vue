@@ -24,7 +24,7 @@
             <span v-if="form.published_at" class="ml-2">· Published {{ formatPublished(form.published_at) }}</span>
           </p>
         </div>
-        <div class="px-6 py-6 prose prose-invert max-w-none text-zinc-200" v-html="form.content"></div>
+        <div class="eg-prose px-6 py-6 text-zinc-200" v-html="renderedContent"></div>
         <div class="border-t border-white/10 px-6 py-3"><p class="text-[11px] text-zinc-500">This is a preview. Actual appearance may vary by browser.</p></div>
       </div>
     </div>
@@ -34,6 +34,7 @@
 <script setup lang="ts">
 import type { SiteUpdateForm } from './types'
 import { computed } from 'vue'
+import { sanitizeHtml } from '~/lib/sanitize'
 
 const props = defineProps<{
   form: SiteUpdateForm
@@ -44,6 +45,8 @@ const statusLabel = computed(() => {
   const labels: Record<string, string> = { draft: 'Draft', published: 'Published', archived: 'Archived' }
   return labels[props.form.status ?? 'draft'] ?? props.form.status
 })
+
+const renderedContent = computed(() => sanitizeHtml(props.form.content))
 
 const formattedUrl = computed(() => props.form.url || '—')
 

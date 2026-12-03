@@ -1,27 +1,22 @@
 <template>
   <section class="eg-card overflow-hidden rounded-2xl eg-card-hover" aria-label="Week calendar">
-    <!-- Week grid: phones swipe horizontally between days instead of
-         squeezing 7 columns into ~31px of content each -->
-    <div class="flex overflow-x-auto border-t border-[var(--eg-border)] sm:grid sm:grid-cols-7 sm:overflow-x-visible">
-        <div
-          v-for="(day, i) in week"
-          :key="day"
-          class="w-[62vw] shrink-0 snap-start border-r border-[var(--eg-border)] last:border-r-0 p-2 cursor-pointer eg-glow eg-glow--day overflow-hidden sm:w-auto"
-          :class="{ 'bg-white/[0.03]': isSelected(day) }"
-          @click="$emit('select', day)"
-          @contextmenu.prevent="onDayContext($event, day)"
-          @dragover.prevent="onColDragOver($event, day)"
-          @drop="onColDrop($event, day)"
-          @mousemove="trackGlow"
-          @mouseleave="clearGlow"
-          :style="{
-            '--accent': calAccent,
-            '--tw-ring-shadow': dragOverCol === day ? '0 0 0 2px var(--eg-accent)' : '0 0 #0000',
-            boxShadow: focusStyle(day),
-          }"
-          :title="focusTitle(day)"
+    <!-- Week grid -->
+    <div class="grid grid-cols-7 border-t border-[var(--eg-border)]">
+      <div
+        v-for="(day, i) in week"
+        :key="day"
+        class="border-r border-[var(--eg-border)] last:border-r-0 p-2 cursor-pointer"
+        :class="{ 'bg-white/[0.03]': isSelected(day) }"
+        @click="$emit('select', day)"
+        @contextmenu.prevent="onDayContext($event, day)"
+        @dragover.prevent="onColDragOver($event, day)"
+        @drop="onColDrop($event, day)"
+        :style="{
+          '--tw-ring-shadow': dragOverCol === day ? '0 0 0 2px var(--eg-accent)' : '0 0 #0000',
+          boxShadow: focusStyle(day),
+        }"
+        :title="focusTitle(day)"
 >
-          <div class="eg-glow__circle" aria-hidden="true" />
         <!-- Day header -->
         <div class="flex items-center justify-between mb-2">
           <div>
@@ -41,7 +36,7 @@
           <div
             v-for="item in itemsFor(day)"
             :key="item.id"
-            class="border flex items-start gap-1.5 rounded px-2 py-1.5 text-[11px] sm:text-[10px] cursor-move group"
+            class="border flex items-start gap-1.5 rounded px-2 py-1.5 text-[10px] cursor-move group"
             :style="{ background: itemColor(item) + '12', borderColor: itemColor(item) + '33', opacity: dragSource?.id === item.id ? 0.4 : 1 }"
             draggable="true"
             @dragstart.stop="onItemDragStart($event, item)"
@@ -54,15 +49,14 @@
             <span class="shrink-0 h-3 w-3 rounded-full" :style="{ background: itemColor(item) }" />
             <div class="flex-1 min-w-0">
               <div class="flex items-center gap-1 mb-0.5">
-                <span class="inline-flex items-center rounded px-1 py-0 text-[10px] leading-tight sm:text-[8px] sm:leading-none font-medium" :style="{ background: itemColor(item) + '20', color: itemColor(item) }">{{ itemKindLabel(item.kind) }}</span>
-                <span v-if="item.status" class="inline-flex items-center rounded px-1 py-0 text-[10px] leading-tight sm:text-[8px] sm:leading-none font-medium" :style="{ background: statusColor(item.status) + '20', color: statusColor(item.status) }">{{ statusShort(item.status) }}</span>
+                <span class="inline-flex items-center rounded px-1 py-0 text-[8px] font-medium" :style="{ background: itemColor(item) + '20', color: itemColor(item) }">{{ itemKindLabel(item.kind) }}</span>
+                <span v-if="item.status" class="inline-flex items-center rounded px-1 py-0 text-[8px] font-medium" :style="{ background: statusColor(item.status) + '20', color: statusColor(item.status) }">{{ statusShort(item.status) }}</span>
               </div>
               <div class="truncate text-zinc-200 leading-tight">{{ item.title || '(no title)' }}</div>
-              <span v-if="item.time" class="block mt-0.5 text-[9px] opacity-70">{{ item.time.slice(11, 16) }}</span>
+              <span v-if="item.time" class="block mt-0.5 text-[9px] opacity-70">{{ timeLabel(item.time) }}</span>
             </div>
             <button
-              class="ml-auto shrink-0 eg-btn-ghost !px-2 !py-1 text-[10px] text-zinc-400 hover:text-white opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100 transition-opacity"
-              aria-label="Edit post"
+              class="ml-auto shrink-0 eg-btn-ghost !px-1 !py-0.5 text-[9px] text-zinc-400 hover:text-white opacity-0 group-hover:opacity-100 transition-opacity"
               @click.stop="$emit('edit-item', item)"
             >
               Edit
@@ -79,6 +73,7 @@
 </template>
 
 <script setup lang="ts">
+import { timeLabel } from '~/lib/calendar'
 import type { CalendarItem, Topic } from '~/lib/types'
 import type { ContextMenuEntry } from '~/composables/useContextMenu'
 import type { PresenceUser } from '~/composables/usePresence'
@@ -91,7 +86,6 @@ import {
 import { computed, ref } from 'vue'
 import { itemKindColor, itemKindLabel } from '~/lib/types'
 import { avatarColor } from '~/lib/colors'
-import { useGlow } from '~/composables/useGlow'
 
 const props = defineProps<{
   week: string[]
@@ -120,9 +114,6 @@ const isManager = computed(() => auth.phase.value === 'manager')
 const dragSource = ref<{ id: string; kind: string; day: string } | null>(null)
 const dragOver = ref<string | null>(null)
 const dragOverCol = ref<string | null>(null)
-
-const { trackGlow, clearGlow } = useGlow()
-const calAccent = 'var(--eg-cal-accent)'
 
 const topicMap = computed(() => {
   const m = new Map<string, Topic>()

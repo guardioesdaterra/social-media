@@ -43,7 +43,7 @@
                 </button>
                 <button
                   type="button"
-                  class="flex min-h-11 min-w-11 items-center justify-center rounded p-2.5 text-zinc-400 hover:text-white transition"
+                  class="rounded p-1 text-zinc-400 hover:text-white transition"
                   aria-label="Close notifications"
                   @click="close"
                 >
@@ -55,7 +55,7 @@
             </div>
 
             <!-- List -->
-            <div class="flex-1 overflow-y-auto pb-[env(safe-area-inset-bottom,0px)]">
+            <div class="flex-1 overflow-y-auto">
               <div v-if="loading" class="flex items-center justify-center py-16">
                 <span class="h-6 w-6 animate-spin rounded-full border-2 border-[var(--eg-accent)] border-t-transparent" />
               </div>

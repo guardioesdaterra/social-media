@@ -15,10 +15,19 @@ export interface ContextMenuItem {
   danger?: boolean
   /** Hidden entirely when true. */
   disabled?: boolean
+  /** Shows a check mark (current selection). */
+  checked?: boolean
   onSelect?: () => void
 }
 
-export type ContextMenuEntry = ContextMenuSeparator | ContextMenuItem
+/** A non-clickable section title. */
+export interface ContextMenuHeading {
+  type: 'heading'
+  label: string
+  hint?: string
+}
+
+export type ContextMenuEntry = ContextMenuSeparator | ContextMenuItem | ContextMenuHeading
 
 export interface ContextMenuState {
   x: number
@@ -41,7 +50,7 @@ function normalize(items: ContextMenuEntry[]): ContextMenuEntry[] {
       if (out.length === 0 || isSeparator(out[out.length - 1]!)) continue
       out.push(item)
     } else {
-      if (item.disabled) continue
+      if ('disabled' in item && item.disabled) continue
       out.push(item)
     }
   }

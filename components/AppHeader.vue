@@ -5,23 +5,37 @@
   >
     <div class="mx-auto flex h-12 max-w-[1680px] items-center justify-between gap-2 px-3 sm:h-14 sm:gap-3 sm:px-5">
       <!-- Left: Minimal icon link -->
-      <NuxtLink to="/calendario" class="flex shrink-0 items-center gap-2" aria-label="Home">
+      <NuxtLink to="/calendario" class="flex shrink-0 items-center gap-2" aria-label="Earth Guardians — calendar">
         <img
-          src="/EG-Logo.webp"
-          alt="EG"
+          :src="logoSrc"
+          alt=""
           class="h-7 w-7 shrink-0 object-contain sm:h-8 sm:w-8 md:h-9 md:w-9"
-          aria-hidden="true"
         />
       </NuxtLink>
 
+      <!-- Primary navigation -->
+      <nav v-if="isManager" class="flex shrink-0 items-center gap-0.5" aria-label="Main">
+        <NuxtLink
+          v-for="link in NAV"
+          :key="link.to"
+          :to="link.to"
+          class="rounded-md px-2 py-1 text-xs font-medium text-zinc-400 transition hover:bg-white/5 hover:text-white sm:px-2.5"
+          active-class="!bg-white/10 !text-white"
+          :aria-current="route.path.startsWith(link.to) ? 'page' : undefined"
+        >
+          <span class="sm:hidden">{{ link.short }}</span>
+          <span class="hidden sm:inline">{{ link.label }}</span>
+        </NuxtLink>
+      </nav>
+
       <!-- Center: Clock — fluid size, never wraps, shrinks before anything else -->
       <div class="flex min-w-0 flex-1 items-center justify-center gap-1.5 overflow-hidden whitespace-nowrap sm:gap-2.5">
-        <span class="eg-clock hidden shrink-0 font-mono text-zinc-400 sm:inline" aria-label="Clock" @click="onHeaderContext">
+        <button type="button" class="eg-clock hidden shrink-0 font-mono text-zinc-400 hover:text-zinc-200 sm:inline" aria-label="Clock — click to change timezone" @click="onHeaderContext">
           {{ formatted }}
-        </span>
-        <span class="eg-clock shrink-0 font-mono text-zinc-400 sm:hidden" aria-label="Clock" @click="onHeaderContext">
+        </button>
+        <button type="button" class="eg-clock shrink-0 font-mono text-zinc-400 sm:hidden" aria-label="Clock — tap to change timezone" @click="onHeaderContext">
           {{ timeOnly }}
-        </span>
+        </button>
         <span v-if="!isUtc" class="eg-clock-meta hidden max-w-[11ch] shrink truncate text-zinc-500 sm:inline" :title="tzLabel">
           {{ tzLabel }}
         </span>
@@ -32,7 +46,7 @@
 
       <!-- Right: User actions -->
       <div class="flex shrink-0 items-center gap-2 sm:gap-3">
-        <SyncStatus v-if="isManager" class="flex" />
+        <SyncStatus v-if="isManager" class="hidden md:flex" />
 
         <div v-if="isManager && manager" class="flex items-center gap-2">
           <img
@@ -47,59 +61,24 @@
           >
             {{ manager.email }}
           </span>
-          <button
-            class="eg-btn-ghost !px-2.5 !py-1.5 text-xs whitespace-nowrap sm:!px-3 eg-glow"
-            :style="{ '--accent': headerAccent }"
-            @click="onSignOut"
-            @mousemove="trackGlow"
-            @mouseleave="clearGlow"
-          >
-            <div class="eg-glow__circle" aria-hidden="true" />
-            Sign out
-          </button>
+          <button class="eg-btn-ghost !px-2.5 !py-1.5 text-xs whitespace-nowrap sm:!px-3" @click="onSignOut">Sign out</button>
         </div>
 
-        <NuxtLink
-          v-else-if="phase === 'anonymous' || phase === 'denied'"
-          to="/login"
-          class="eg-btn-primary !px-2.5 !py-1.5 text-xs whitespace-nowrap sm:!px-3.5 eg-glow"
-          :style="{ '--accent': headerAccent }"
-          @mousemove="trackGlow"
-          @mouseleave="clearGlow"
-        >
-          <div class="eg-glow__circle" aria-hidden="true" />
+        <NuxtLink v-else-if="phase === 'anonymous' || phase === 'denied'" to="/login" class="eg-btn-primary !px-2.5 !py-1.5 text-xs whitespace-nowrap sm:!px-3.5">
           Sign in
         </NuxtLink>
       </div>
     </div>
-
-    <!-- Mobile nav: the header row is full, and right-click menus are not
-         discoverable on touch — so the three sections get their own row. -->
-    <nav
-      class="mx-auto flex w-full max-w-[1680px] gap-1 overflow-x-auto px-3 py-1 sm:hidden"
-      aria-label="Sections"
-    >
-      <NuxtLink
-        v-for="link in navLinks"
-        :key="link.to"
-        :to="link.to"
-        class="eg-segmented-item shrink-0 whitespace-nowrap"
-        :class="{ 'is-active': route.path === link.to }"
-        :aria-current="route.path === link.to ? 'page' : undefined"
-      >
-        {{ link.label }}
-      </NuxtLink>
-    </nav>
   </header>
 </template>
 
 <script setup lang="ts">
 import type { ContextMenuEntry } from '~/composables/useContextMenu'
 import { WORLD_TIMEZONES } from '~/composables/useAppClock'
-import { useGlow } from '~/composables/useGlow'
+import { publicAsset } from '~/lib/assets'
 
 const { phase, manager, isManager, signOut } = useSupabaseAuth()
-const { now, timezone, isUtc, formatted, timeOnly, tzLabel, setTimezone } = useAppClock()
+const { timezone, isUtc, formatted, timeOnly, tzLabel, setTimezone } = useAppClock()
 const { onlineCount } = usePresence()
 const router = useRouter()
 const route = useRoute()
@@ -107,18 +86,16 @@ const toast = useToast()
 const ctx = useContextMenu()
 const { copyText } = useCopyText()
 
-const { trackGlow, clearGlow } = useGlow()
-const headerAccent = 'var(--eg-header-accent)'
+const logoSrc = publicAsset('EG-Logo.webp')
+
+const NAV = [
+  { to: '/calendario', label: 'Calendar', short: 'Cal' },
+  { to: '/newsletters', label: 'Newsletters', short: 'News' },
+  { to: '/site-updates', label: 'Site updates', short: 'Site' },
+]
 
 /** Timezone options offered in the header clock/right-click menu. */
 const TIMEZONES: string[] = WORLD_TIMEZONES
-
-/** Sections reachable from the header — mirrored by the mobile nav row. */
-const navLinks = [
-  { to: '/calendario', label: 'Calendar' },
-  { to: '/newsletters', label: 'Newsletters' },
-  { to: '/site-updates', label: 'Site updates' },
-] as const
 
 async function onSignOut() {
   await signOut()
@@ -135,14 +112,14 @@ function onHeaderContext(e: MouseEvent) {
     { type: 'separator' },
     { label: 'Copy page URL', onSelect: () => void copyText(window.location.href, 'URL copied.') },
     { type: 'separator' },
-    { label: 'Clock / Timezone', hint: tzLabel.value, disabled: true },
+    { type: 'heading', label: 'Clock timezone', hint: tzLabel.value },
   ]
 
   for (const tz of TIMEZONES) {
     items.push({
-      label: tz,
+      label: tz.replace(/_/g, ' '),
       hint: tz === 'UTC' ? 'Coordinated Universal Time' : '',
-      disabled: tz === timezone.value,
+      checked: tz === timezone.value,
       onSelect: () => setTimezone(tz),
     })
   }

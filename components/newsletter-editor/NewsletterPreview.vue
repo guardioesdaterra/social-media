@@ -24,7 +24,7 @@
             <span v-if="form.recipient_list" class="ml-2">· {{ formattedRecipients }}</span>
           </p>
         </div>
-        <div class="px-6 py-6 prose prose-invert max-w-none text-zinc-200" v-html="renderedBody"></div>
+        <div class="eg-prose px-6 py-6 text-zinc-200" v-html="renderedBody"></div>
         <div class="border-t border-white/10 px-6 py-3"><p class="text-[11px] text-zinc-500">This is a preview. Actual appearance may vary by email client.</p></div>
       </div>
     </div>
@@ -34,6 +34,7 @@
 <script setup lang="ts">
 import type { NewsletterForm } from './types'
 import { computed } from 'vue'
+import { sanitizeHtml } from '~/lib/sanitize'
 
 const props = defineProps<{
   form: NewsletterForm
@@ -56,5 +57,5 @@ function formatScheduled(iso: string | null): string {
   return new Date(iso).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
 }
 
-const renderedBody = computed(() => props.form.body)
+const renderedBody = computed(() => sanitizeHtml(props.form.body))
 </script>

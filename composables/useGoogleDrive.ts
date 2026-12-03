@@ -178,7 +178,6 @@ export function useGoogleDrive() {
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${s.access_token ?? ''}`,
-          Origin: import.meta.client ? window.location.origin : '',
         },
         body: JSON.stringify({
           provider_token: token,

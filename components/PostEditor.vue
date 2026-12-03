@@ -1,6 +1,6 @@
 <template>
   <Transition name="modal">
-    <div v-if="open" class="fixed inset-0 z-50">
+    <div v-if="open" class="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label="Post editor">
       <div class="absolute inset-0 bg-black/55 backdrop-blur-2xl" aria-hidden="true" @click="close" />
 
       <div class="eg-sheet absolute inset-0 flex flex-col overflow-hidden sm:inset-4 lg:inset-8">
@@ -31,7 +31,7 @@
 
         <!-- Form (left / mobile-first stacked) — Preview (right / desktop side-by-side) -->
         <div ref="paneContainer" class="relative flex min-h-0 flex-1 min-w-0 flex-col lg:flex-row" :style="dividerStyle">
-          <form id="post-editor-form" @submit.prevent="handleSubmit" class="flex-1 min-h-0 min-w-0 overflow-y-auto overscroll-contain" :class="{ 'lg:w-full': !previewOpen, 'max-lg:hidden': previewOpen }">
+          <form id="post-editor-form" @submit.prevent="handleSubmit" class="flex-1 min-h-0 min-w-0 overflow-y-auto" :class="{ 'lg:w-full': !previewOpen }">
             <div class="mx-auto w-full max-w-xl space-y-6 px-4 py-6 sm:px-6 lg:max-w-none lg:px-0 lg:py-0">
               <ScheduleSection :form="form" :readonly="reviewMode && !editing" />
               <ClassificationSection :form="form" :topics="topics" :readonly="reviewMode && !editing" />
@@ -115,10 +115,9 @@ import type { CalendarPost, PostFormat, PostStatus, Topic } from '~/lib/types'
 import { FORMATS, STATUSES } from '~/lib/types'
 import { formatBytes, downloadDataUrl, fileToDataUrl, slugify } from '~/lib/image'
 import { MAX_IMAGE_BYTES, MAX_VIDEO_BYTES, MAX_CAROUSEL_IMAGES } from '~/lib/constants'
-import { useSupabaseAuth } from '~/composables/useSupabaseAuth'
 import { useToast } from '~/composables/useToast'
+import { computed, reactive, ref, toRef, watch } from 'vue'
 import { useModalShell } from '~/composables/useModalShell'
-import { computed, reactive, ref, watch } from 'vue'
 import type { MediaState, MediaSource, PostForm } from './post-editor/types'
 import GoogleDrivePicker from '~/components/GoogleDrivePicker.vue'
 import ScheduleSection from './post-editor/ScheduleSection.vue'
@@ -127,20 +126,30 @@ import ContentSection from './post-editor/ContentSection.vue'
 import MediaSection from './post-editor/MediaSection.vue'
 import PostPreview from './post-editor/PostPreview.vue'
 
-const props = defineProps<{ open: boolean; post: CalendarPost | null; topics: readonly Topic[]; day: string; reviewMode?: boolean }>()
+const props = defineProps<{ open: boolean; post: CalendarPost | null; topics: readonly Topic[]; day: string; reviewMode?: boolean; saving?: boolean }>()
 const emit = defineEmits<{ save: [draft: any]; delete: [id: string]; cancel: []; 'update:open': [open: boolean] }>()
 
-const { phase } = useSupabaseAuth()
 const toast = useToast()
 
 const selectedTopic = computed(() => props.topics.find(t => t.key === form.topic_key) || null)
 const previewCaption = computed(() => { const c = form.caption || 'Your caption here...'; return c.length > 80 ? c.slice(0, 80) + '...' : c })
 const formattedHashtags = computed(() => { if (!form.hashtags) return ''; return form.hashtags.split(/\s+/).filter(Boolean).map(t => t.startsWith('#') ? t : `#${t}`).join(' ') })
 
-function formatPreviewDate(day: string): string { if (!day) return ''; const d = new Date(day + 'T00:00:00'), n = new Date(), diff = d.getTime() - n.getTime(), days = Math.ceil(diff / 86400000); if (days === 0) return 'Just now'; if (days === 1) return 'Tomorrow'; if (days === -1) return 'Yesterday'; if (days > 1 && days < 7) return `${days} days ago`; return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) }
+function formatPreviewDate(day: string): string {
+  if (!day) return ''
+  const target = new Date(`${day}T00:00:00`)
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  const diff = Math.round((target.getTime() - today.getTime()) / 86_400_000)
+  if (diff === 0) return 'Today'
+  if (diff === 1) return 'Tomorrow'
+  if (diff === -1) return 'Yesterday'
+  if (diff > 1 && diff < 7) return `In ${diff} days`
+  if (diff < -1 && diff > -7) return `${-diff} days ago`
+  return target.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+}
 
 const form = reactive<PostForm>({ id: '', day: '', scheduled_at: null, topic_key: '', format: 'Carousel', status: 'planned', title: '', caption: '', hashtags: '', image_base64: null, video_base64: null, image_slides: [] })
-const saving = ref(false)
 const media = reactive<MediaState>({ preview: null, kind: null, bytes: 0, name: '', origin: null, slides: [] })
 const mediaSource = ref<MediaSource>('local')
 const gdrivePickerOpen = ref(false)
@@ -156,8 +165,7 @@ const editing = ref(false)
 const dividerStyle = computed(() => ({ '--pane-width': `${paneWidth.value}%` }))
 
 function close() { emit('update:open', false) }
-// Escape closes the editor, and the page behind it can't scroll while it's open.
-useModalShell(computed(() => props.open), close)
+useModalShell(toRef(props, 'open'), close)
 watch(() => props.open, (open) => { if (open) { resetForm(); editing.value = false } })
 
 // Only a Carousel holds several images: switching away keeps the cover slide.
@@ -173,7 +181,6 @@ watch(() => form.format, (format) => {
 function resetForm() {
   const post = props.post
   const baseDay = post ? post.day : props.day
-  saving.value = false
   form.id = post?.id ?? ''
   form.day = post ? post.day : baseDay
   form.scheduled_at = post?.scheduled_at ?? null
@@ -365,17 +372,15 @@ function onGoogleDriveCancel() {
 async function handleSubmit() {
   if (!form.topic_key) { toast.error('Please select a topic — every post must be linked to one.'); return }
   const draft: any = { id: form.id || undefined, day: form.day, scheduled_at: form.scheduled_at || null, topic_key: form.topic_key, format: form.format, status: form.status, title: form.title, caption: form.caption, hashtags: form.hashtags }
-  if (form.image_base64) { draft.image_base64 = form.image_base64; draft.image_name = 'upload'; draft.image_bytes = media.kind === 'image' ? media.bytes : null }
+  if (form.image_base64) { draft.image_base64 = form.image_base64; draft.image_name = /^\d+ images$/.test(media.name) ? 'carousel' : (media.name || 'upload'); draft.image_bytes = media.kind === 'image' ? media.bytes : null }
   else if (props.post) draft.image_base64 = null
   if (form.image_slides.length > 1) draft.image_slides = [...form.image_slides]
   else if (props.post) draft.image_slides = null
-  if (form.video_base64) { draft.video_base64 = form.video_base64; draft.video_name = 'upload'; draft.video_bytes = media.kind === 'video' ? media.bytes : null }
+  if (form.video_base64) { draft.video_base64 = form.video_base64; draft.video_name = media.name || 'upload'; draft.video_bytes = media.kind === 'video' ? media.bytes : null }
   else if (props.post) draft.video_base64 = null
-  saving.value = true
   emit('save', draft)
 }
 
-async function handleDelete() { if (!props.post?.id) return; if (window.confirm('Delete this post?')) { emit('delete', props.post.id); close() } }
 
 /* ——— resizable form / preview divider (desktop) ——— */
 

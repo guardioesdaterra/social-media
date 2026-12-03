@@ -7,7 +7,7 @@
     <LoginScreen v-else-if="phase === 'anonymous'" />
 
     <!-- Signed in but not @earthguardians.org → denied -->
-    <div v-else-if="phase === 'denied'" class="mx-auto max-w-lg py-16">
+    <div v-else-if="phase === 'denied'" class="mx-auto max-w-lg py-16" role="alert">
       <div class="eg-card p-7 text-center">
         <div class="mx-auto mb-4 grid h-12 w-12 place-items-center rounded-full bg-red-500/15 text-xl text-red-300" aria-hidden="true">
           !
@@ -43,6 +43,7 @@ import { MANAGER_DOMAIN } from '~/lib/constants'
 const { phase, authError, signOut, signInWithGoogle, session, bootstrap } = useSupabaseAuth()
 const router = useRouter()
 const toast = useToast()
+const { signInWithPopup } = usePopupAuth()
 
 const managerEmail = computed(() => session.value?.user?.email || '')
 
@@ -62,18 +63,17 @@ onMounted(async () => {
 async function onSignOut() {
   await signOut()
   toast.info('Signed out.')
+  await router.push('/login')
 }
 
 async function switchAccount() {
   await signOut()
   
-  if (isEmbedded) {
+  if (isEmbedded.value) {
     // In embedded mode, use popup
-    const { signInWithPopup } = usePopupAuth()
     const result = await signInWithPopup()
     if (result.success) {
       toast.success('Authentication successful!')
-      await router.push('/login')
     } else {
       toast.error(result.error || 'Authentication failed')
     }
@@ -81,7 +81,6 @@ async function switchAccount() {
     // In direct access, use redirect
     const err = await signInWithGoogle()
     if (err) toast.error(err)
-    else await router.push('/login')
   }
 }
 </script>

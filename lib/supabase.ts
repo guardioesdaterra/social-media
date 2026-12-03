@@ -35,8 +35,9 @@ export function useSupabase(): SupabaseClient {
   client = createClient(url || 'https://invalid.supabase.co', key || 'anon-missing', {
     auth: {
       persistSession: true,
-      autoRefreshToken: false,
+      autoRefreshToken: true,
       detectSessionInUrl: true,
+      flowType: 'pkce',
       storageKey: 'eg-social-auth',
     },
     global: {

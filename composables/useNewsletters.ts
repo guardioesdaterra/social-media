@@ -67,7 +67,6 @@ export function useNewsletters() {
     const res = await fetch(edgeFunctionUrl(path), {
       ...init,
       headers: {
-        Origin: window.location.origin,
         ...(await authHeaders()),
         ...((init.headers as Record<string, string> | undefined) || {}),
       },
@@ -134,10 +133,12 @@ export function useNewsletters() {
       if (mock) {
         if (action.action === 'delete_newsletter') {
           mCalendar.deleteNewsletter(action.id!)
+          newsletters.value = newsletters.value.filter((n) => n.id !== action.id)
           lastSync.value = new Date()
           return { ok: true }
         }
         const row = mCalendar.saveNewsletter(action.newsletter!)
+        replaceNewsletter(row)
         lastSync.value = new Date()
         return { ok: true, newsletter: row }
       }
@@ -175,12 +176,15 @@ export function useNewsletters() {
         'postgres_changes',
         { event: '*', schema: 'public', table: 'newsletters' },
         (payload) => {
-          const row = payload.new as Newsletter | undefined
-          if (!row?.id) return
           if (payload.eventType === 'DELETE') {
-            newsletters.value = newsletters.value.filter((n) => n.id !== row.id)
+            // On DELETE Supabase only fills `old` (primary key), never `new`.
+            const oldId = (payload.old as Partial<Newsletter> | undefined)?.id
+            if (oldId) newsletters.value = newsletters.value.filter((n) => n.id !== oldId)
+            lastSync.value = new Date()
             return
           }
+          const row = payload.new as Newsletter | undefined
+          if (!row?.id) return
           replaceNewsletter(row)
           lastSync.value = new Date()
           realtimeStatus.value = 'live'

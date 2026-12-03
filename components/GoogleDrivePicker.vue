@@ -255,8 +255,8 @@
         </div>
 
         <footer class="eg-sheet-footer flex-shrink-0">
-          <div class="flex w-full flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div class="flex flex-wrap items-center gap-2">
+          <div class="flex w-full items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
               <button
                 type="button"
                 class="eg-btn-apple-secondary text-xs"
@@ -277,9 +277,9 @@
                 @click="toggleSelectAll"
               >{{ selectAll ? 'Deselect all' : `Select all (${selectableCount})` }}</button>
             </div>
-            <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
-              <button type="button" class="eg-btn-apple-secondary w-full sm:w-auto" @click="close()">Cancel</button>
-              <button type="button" class="eg-btn-apple-primary w-full sm:w-auto" :disabled="primaryDisabled" :title="primaryTitle" @click="onPrimaryAction">
+            <div class="flex items-center gap-2">
+              <button type="button" class="eg-btn-apple-secondary" @click="close()">Cancel</button>
+              <button type="button" class="eg-btn-apple-primary" :disabled="primaryDisabled" :title="primaryTitle" @click="onPrimaryAction">
                 <span v-if="showSpinner" class="flex items-center gap-2" aria-hidden="true">
                   <svg class="h-3.5 w-3.5 animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><circle cx="12" cy="12" r="10" stroke-opacity="0.25" /><path d="M12 2a10 10 0 0 1 10 10" stroke-linecap="round" /></svg>
                   Working…

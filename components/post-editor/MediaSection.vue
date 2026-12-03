@@ -82,30 +82,27 @@
         <p v-if="!readonly" class="eg-hint">Files are downloaded from your Drive and stored with the post.</p>
       </div>
 
-      <div v-if="media.preview" class="flex flex-wrap items-center gap-3 rounded-xl border border-white/10 bg-white/[0.04] p-3">
+      <div v-if="media.preview" class="flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.04] p-3">
         <template v-if="media.kind === 'video'">
           <video :src="media.preview" alt="" class="h-16 w-24 shrink-0 rounded-lg object-cover ring-1 ring-white/10" muted playsinline />
         </template>
         <template v-else>
           <img :src="media.preview" alt="" class="h-16 w-24 shrink-0 rounded-lg object-cover ring-1 ring-white/10" />
         </template>
-        <div class="min-w-0 flex-1 basis-44">
+        <div class="min-w-0 flex-1">
           <div class="flex items-center gap-2">
             <p class="truncate text-xs font-medium text-zinc-200" :title="media.name || undefined">{{ media.name || `Current ${media.kind}` }}</p>
-            <span v-if="media.origin" class="shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide" :class="media.origin === 'gdrive' ? 'bg-emerald-500/15 text-emerald-300' : 'bg-white/10 text-zinc-400'">{{ media.origin === 'gdrive' ? 'Google Drive' : 'Upload' }}</span>
+            <span v-if="media.origin" class="shrink-0 rounded-full px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide" :class="media.origin === 'gdrive' ? 'bg-emerald-500/15 text-emerald-300' : 'bg-white/10 text-zinc-400'">{{ media.origin === 'gdrive' ? 'Google Drive' : 'Upload' }}</span>
           </div>
           <p class="mt-0.5 text-[11px] text-zinc-500">
             {{ media.kind === 'video' ? 'Video' : 'Image' }} · {{ formatBytes(media.bytes) }}
             <template v-if="media.slides.length > 1"> · {{ media.slides.length }} slides</template>
           </p>
         </div>
-        <!-- Actions wrap onto their own row on phones so the file name stays readable -->
-        <div class="flex w-full items-center justify-end gap-2 sm:w-auto">
-          <button v-if="!readonly" type="button" class="eg-btn-apple-secondary rounded-lg px-3 py-2 text-xs" @click="onDownloadMedia">⤓ Download</button>
-          <button v-if="!readonly" type="button" class="eg-icon-btn text-red-400" aria-label="Remove media" @click="onClearMedia">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
-          </button>
-        </div>
+        <button v-if="!readonly" type="button" class="eg-btn-apple-secondary rounded-lg px-3 py-1.5 text-xs" @click="onDownloadMedia">⤓ Download</button>
+        <button v-if="!readonly" type="button" class="eg-icon-btn text-red-400" aria-label="Remove media" @click="onClearMedia">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
+        </button>
       </div>
 
       <!-- Every slide of the carousel: cover first, each one removable. -->
@@ -119,7 +116,7 @@
           <button
             v-if="!readonly"
             type="button"
-            class="absolute -right-1 -top-1 flex h-7 w-7 items-center justify-center rounded-full border border-white/20 bg-black/85 text-zinc-300 transition hover:text-white sm:-right-1.5 sm:-top-1.5 sm:h-5 sm:w-5"
+            class="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full border border-white/20 bg-black/85 text-zinc-300 transition hover:text-white"
             :aria-label="`Remove slide ${i + 1}`"
             @click="onRemoveSlide(i)"
           >

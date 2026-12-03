@@ -1,3 +1,4 @@
+import type { EditionAction, EditionKind } from '~/composables/useEditionsHistory'
 import type {
   CalendarItemKind,
   CalendarPost,
@@ -52,7 +53,7 @@ export function useCalendar() {
       if (list) list.push(p)
       else map.set(p.day, [p])
     }
-    for (const list of map.values()) list.sort((a, b) => a.sort_order - b.sort_order || a.created_at!.localeCompare(b.created_at ?? ''))
+    for (const list of map.values()) list.sort((a, b) => a.sort_order - b.sort_order || (a.created_at ?? '').localeCompare(b.created_at ?? ''))
     return map
   })
 
@@ -140,7 +141,6 @@ export function useCalendar() {
     const res = await fetch(edgeFunctionUrl(path), {
       ...init,
       headers: {
-        Origin: window.location.origin,
         ...(await authHeaders()),
         ...((init.headers as Record<string, string> | undefined) || {}),
       },
@@ -213,57 +213,30 @@ export function useCalendar() {
     topics.value = [...topics.value].sort((a, b) => a.sort - b.sort || a.label.localeCompare(b.label))
   }
 
+  function applyResult(action: SaveAction, result: SaveResult): void {
+    version.value = result.version
+    lastSync.value = new Date()
+
+    if (result.post) replacePost(result.post)
+    if (result.posts) for (const p of result.posts) replacePost(p)
+    if (result.topic) replaceTopic(result.topic)
+    if (result.topics) for (const t of result.topics) replaceTopic(t)
+    if (result.settings) for (const s of result.settings) settings.value[s.key] = s.value
+
+    if (action.action === 'delete_post') posts.value = posts.value.filter((p) => p.id !== action.id)
+    if (action.action === 'delete_topic') topics.value = topics.value.filter((t) => t.key !== action.key)
+
+    applyLocalAction(action)
+  }
+
   async function save(action: SaveAction): Promise<SaveResult> {
     saving.value = true
     try {
-      if (mock) {
-        const result = mCalendar.save(action)
-        version.value = result.version
-        lastSync.value = new Date()
-
-        if (result.post) replacePost(result.post)
-        if (result.posts) for (const p of result.posts) replacePost(p)
-        if (result.topic) replaceTopic(result.topic)
-        if (result.topics) {
-          for (const t of result.topics) {
-            const i = topics.value.findIndex((x) => x.key === t.key)
-            if (i >= 0) topics.value.splice(i, 1, t)
-            else topics.value.push(t)
-          }
-          topics.value = [...topics.value].sort((a, b) => a.sort - b.sort || a.label.localeCompare(b.label))
-        }
-        if (result.settings) for (const s of result.settings) settings.value[s.key] = s.value
-
-        if (action.action === 'delete_post') posts.value = posts.value.filter((p) => p.id !== action.id)
-        if (action.action === 'delete_topic') topics.value = topics.value.filter((t) => t.key !== action.key)
-
-        applyLocalAction(action)
-        return result
-      }
-      const result = await fn<SaveResult>('calendar-save', {
-        method: 'POST',
-        body: JSON.stringify(action),
-      })
-      version.value = result.version
-      lastSync.value = new Date()
-
-      if (result.post) replacePost(result.post)
-      if (result.posts) for (const p of result.posts) replacePost(p)
-      if (result.topic) replaceTopic(result.topic)
-      if (result.topics) {
-        for (const t of result.topics) {
-          const i = topics.value.findIndex((x) => x.key === t.key)
-          if (i >= 0) topics.value.splice(i, 1, t)
-          else topics.value.push(t)
-        }
-        topics.value = [...topics.value].sort((a, b) => a.sort - b.sort || a.label.localeCompare(b.label))
-      }
-      if (result.settings) for (const s of result.settings) settings.value[s.key] = s.value
-
-      if (action.action === 'delete_post') posts.value = posts.value.filter((p) => p.id !== action.id)
-      if (action.action === 'delete_topic') topics.value = topics.value.filter((t) => t.key !== action.key)
-
-      applyLocalAction(action)
+      const result = mock
+        ? mCalendar.save(action)
+        : await fn<SaveResult>('calendar-save', { method: 'POST', body: JSON.stringify(action) })
+      if (result && result.ok === false) throw new Error(result.error || 'The server rejected this change.')
+      applyResult(action, result)
       return result
     } finally {
       saving.value = false
@@ -316,23 +289,27 @@ export function useCalendar() {
         'postgres_changes',
         { event: '*', schema: 'public', table: 'calendar_posts' },
         (payload) => {
-          const row = payload.new as CalendarPost | undefined
-          if (!row?.day) return
           const et = String(payload.eventType)
           if (et === 'DELETE') {
-            const old = payload.old as CalendarPost | undefined
+            // On DELETE Supabase only fills `old` (primary key unless REPLICA IDENTITY FULL).
+            const old = payload.old as Partial<CalendarPost> | undefined
+            if (!old?.id) return
+            const known = posts.value.find((p) => p.id === old.id)
             recordEdition('deleted', 'post', {
-              itemId: row.id,
-              title: row.title || '(no title)',
-              day: row.day,
-              before: old ?? null,
+              itemId: old.id,
+              title: known?.title || old.title || '(no title)',
+              day: known?.day ?? old.day ?? null,
+              before: known ?? old,
               after: null,
-              at: Date.parse(String(row.updated_at)) || Date.now(),
-              updatedBy: row.updated_by || '',
+              at: Date.now(),
+              updatedBy: known?.updated_by || old.updated_by || '',
             })
-            posts.value = posts.value.filter((p) => p.id !== row.id)
+            posts.value = posts.value.filter((p) => p.id !== old.id)
+            lastSync.value = new Date()
             return
           }
+          const row = payload.new as CalendarPost | undefined
+          if (!row?.day) return
           const old = payload.old as CalendarPost | undefined
           recordEdition((et === 'INSERT' ? 'created' : 'updated') as EditionAction, 'post', {
             itemId: row.id,
@@ -352,23 +329,26 @@ export function useCalendar() {
         'postgres_changes',
         { event: '*', schema: 'public', table: 'calendar_topics' },
         (payload) => {
-          const row = payload.new as Topic | undefined
-          if (!row?.key) return
           const et = String(payload.eventType)
           if (et === 'DELETE') {
-            const old = payload.old as Topic | undefined
+            const old = payload.old as Partial<Topic> | undefined
+            if (!old?.key) return
+            const known = topics.value.find((t) => t.key === old.key)
             recordEdition('deleted', 'topic', {
-              itemId: row.key,
-              title: row.label || row.key,
+              itemId: old.key,
+              title: known?.label || old.label || old.key,
               day: null,
-              before: old ?? null,
+              before: known ?? old,
               after: null,
-              at: Date.parse(String(row.updated_at)) || Date.now(),
-              updatedBy: row.updated_by || '',
+              at: Date.now(),
+              updatedBy: known?.updated_by || old.updated_by || '',
             })
-            topics.value = topics.value.filter((t) => t.key !== row.key)
+            topics.value = topics.value.filter((t) => t.key !== old.key)
+            lastSync.value = new Date()
             return
           }
+          const row = payload.new as Topic | undefined
+          if (!row?.key) return
           const old = payload.old as Topic | undefined
           recordEdition((et === 'INSERT' ? 'created' : 'updated') as EditionAction, 'topic', {
             itemId: row.key,

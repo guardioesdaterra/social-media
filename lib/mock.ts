@@ -349,6 +349,9 @@ export function useMockCalendar() {
           updated_by: MOCK_MANAGER.email,
         }
         const i = posts.findIndex((p) => p.id === row.id)
+        if (i >= 0) {
+          row.created_at = posts[i]!.created_at
+        }
         if (i >= 0) posts[i] = row
         else posts.push(row)
         posts = sortPosts(posts)
@@ -453,6 +456,7 @@ export function useMockCalendar() {
       updated_by: MOCK_MANAGER.email,
     }
     const i = newsletters.findIndex((n) => n.id === row.id)
+    if (i >= 0) row.created_at = newsletters[i]!.created_at
     if (i >= 0) newsletters[i] = row
     else newsletters.push(row)
     newsletters = sortNewsletters(newsletters)
@@ -479,6 +483,7 @@ export function useMockCalendar() {
       updated_by: MOCK_MANAGER.email,
     }
     const i = siteUpdates.findIndex((u) => u.id === row.id)
+    if (i >= 0) row.created_at = siteUpdates[i]!.created_at
     if (i >= 0) siteUpdates[i] = row
     else siteUpdates.push(row)
     siteUpdates = sortSiteUpdates(siteUpdates)
