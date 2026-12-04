@@ -1,7 +1,7 @@
 <template>
   <Transition name="modal">
     <div v-if="open" class="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label="Post editor">
-      <div class="absolute inset-0 bg-black/55 backdrop-blur-2xl" aria-hidden="true" @click="close" />
+      <div class="absolute inset-0 bg-black/70" aria-hidden="true" @click="close" />
 
       <div class="eg-sheet absolute inset-0 flex flex-col overflow-hidden sm:inset-4 lg:inset-8">
         <header class="eg-sheet-header">
@@ -101,6 +101,7 @@
 
   <!-- Sibling of the sheet (never inside <Transition>): it must stack above the editor. -->
   <GoogleDrivePicker
+    v-if="gdriveMounted"
     :open="gdrivePickerOpen"
     :selection-mode="gdriveSelectionMode"
     @select="onGoogleDriveSelect"
@@ -113,18 +114,35 @@
 <script setup lang="ts">
 import type { CalendarPost, PostFormat, PostStatus, Topic } from '~/lib/types'
 import { FORMATS, STATUSES } from '~/lib/types'
-import { formatBytes, downloadDataUrl, fileToDataUrl, slugify } from '~/lib/image'
+import { formatBytes, downloadDataUrl, dataUrlToBlob, fileToDataUrl, slugify } from '~/lib/image'
 import { MAX_IMAGE_BYTES, MAX_VIDEO_BYTES, MAX_CAROUSEL_IMAGES } from '~/lib/constants'
 import { useToast } from '~/composables/useToast'
-import { computed, reactive, ref, toRef, watch } from 'vue'
+import { computed, defineAsyncComponent, onScopeDispose, reactive, ref, toRef, watch } from 'vue'
 import { useModalShell } from '~/composables/useModalShell'
 import type { MediaState, MediaSource, PostForm } from './post-editor/types'
-import GoogleDrivePicker from '~/components/GoogleDrivePicker.vue'
 import ScheduleSection from './post-editor/ScheduleSection.vue'
 import ClassificationSection from './post-editor/ClassificationSection.vue'
 import ContentSection from './post-editor/ContentSection.vue'
 import MediaSection from './post-editor/MediaSection.vue'
 import PostPreview from './post-editor/PostPreview.vue'
+
+// The Drive picker is ~1000 lines of UI and API code: load it the first time it is needed.
+const GoogleDrivePicker = defineAsyncComponent(() => import('~/components/GoogleDrivePicker.vue'))
+const gdriveMounted = ref(false)
+
+// A video lives in the post as a (up to 100 MB) base64 string. Putting that string in <video src>
+// makes the browser re-parse it on every render, so previews use a short blob: URL instead.
+let videoObjectUrl: string | null = null
+function revokeVideoUrl() {
+  if (videoObjectUrl) URL.revokeObjectURL(videoObjectUrl)
+  videoObjectUrl = null
+}
+function videoPreviewUrl(base64: string): string {
+  revokeVideoUrl()
+  try { videoObjectUrl = URL.createObjectURL(dataUrlToBlob(base64)) } catch { return base64 }
+  return videoObjectUrl
+}
+onScopeDispose(revokeVideoUrl)
 
 const props = defineProps<{ open: boolean; post: CalendarPost | null; topics: readonly Topic[]; day: string; reviewMode?: boolean; saving?: boolean }>()
 const emit = defineEmits<{ save: [draft: any]; delete: [id: string]; cancel: []; 'update:open': [open: boolean] }>()
@@ -179,6 +197,7 @@ watch(() => form.format, (format) => {
 })
 
 function resetForm() {
+  revokeVideoUrl()
   const post = props.post
   const baseDay = post ? post.day : props.day
   form.id = post?.id ?? ''
@@ -199,7 +218,7 @@ function resetForm() {
   media.name = ''
   media.origin = null
   media.slides = []
-  if (post?.video_base64) { media.preview = post.video_base64; media.kind = 'video'; media.bytes = post.video_bytes ?? 0; media.name = post.video_name ?? ''; media.origin = 'gdrive' }
+  if (post?.video_base64) { media.preview = videoPreviewUrl(post.video_base64); media.kind = 'video'; media.bytes = post.video_bytes ?? 0; media.name = post.video_name ?? ''; media.origin = 'gdrive' }
   else if (post?.image_base64) {
     const slides = (post.image_slides?.length ? post.image_slides : [post.image_base64]).filter((s): s is string => !!s)
     form.image_slides = [...slides]
@@ -217,6 +236,7 @@ function resetForm() {
 
 /** Replaces the current media with the given image slides (cover = first). */
 function applyImageSlides(slides: string[], name: string, origin: 'local' | 'gdrive', bytes: number) {
+  revokeVideoUrl()
   form.video_base64 = null
   form.image_base64 = slides[0] ?? null
   form.image_slides = [...slides]
@@ -233,7 +253,7 @@ function applyVideo(base64: string, name: string, bytes: number, origin: 'local'
   form.image_base64 = null
   form.video_base64 = base64
   form.image_slides = []
-  media.preview = base64
+  media.preview = videoPreviewUrl(base64)
   media.kind = 'video'
   media.bytes = bytes
   media.name = name
@@ -312,6 +332,7 @@ async function onMedia(event: Event) {
 }
 
 function clearMedia() {
+  revokeVideoUrl()
   form.image_base64 = null
   form.video_base64 = null
   form.image_slides = []
@@ -332,13 +353,14 @@ function removeSlide(index: number) {
 }
 
 function downloadMedia() {
-  if (!media.preview) return
-  const mime = media.preview.match(/data:(.*?);/)![1] ?? 'application/octet-stream'
+  const source = media.kind === 'video' ? form.video_base64 : (form.image_base64 ?? media.preview)
+  if (!source) return
+  const mime = source.match(/data:(.*?);/)?.[1] ?? 'application/octet-stream'
   const ext = mime.split('/')[1] || (media.kind === 'video' ? 'mp4' : 'jpg')
-  downloadDataUrl(media.preview, slugify(`${props.post?.day || 'media'}_${props.post?.topic_key || 'post'}`) + '.' + ext)
+  downloadDataUrl(source, slugify(`${props.post?.day || 'media'}_${props.post?.topic_key || 'post'}`) + '.' + ext)
 }
 
-function openGoogleDrivePicker() { gdriveSelectionMode.value = form.format === 'Carousel' ? 'folder' : 'multiple'; mediaSource.value = 'gdrive'; gdrivePickerOpen.value = true }
+function openGoogleDrivePicker() { gdriveMounted.value = true; gdriveSelectionMode.value = form.format === 'Carousel' ? 'folder' : 'multiple'; mediaSource.value = 'gdrive'; gdrivePickerOpen.value = true }
 
 function onGoogleDriveSelect(mediaFiles: Array<{ id: string; name: string; mimeType: string; size: number; dataUrl: string; kind: 'image' | 'video' }>) {
   if (mediaFiles.length === 0) return
