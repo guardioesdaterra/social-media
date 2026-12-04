@@ -3,19 +3,19 @@
     <!-- Week grid -->
     <div class="grid grid-cols-7 border-t border-[var(--eg-border)]">
       <div
-        v-for="(day, i) in week"
+        v-for="day in week"
         :key="day"
         class="border-r border-[var(--eg-border)] last:border-r-0 p-2 cursor-pointer"
         :class="{ 'bg-white/[0.03]': isSelected(day) }"
-        @click="$emit('select', day)"
-        @contextmenu.prevent="onDayContext($event, day)"
-        @dragover.prevent="onColDragOver($event, day)"
-        @drop="onColDrop($event, day)"
         :style="{
           '--tw-ring-shadow': dragOverCol === day ? '0 0 0 2px var(--eg-accent)' : '0 0 #0000',
           boxShadow: focusStyle(day),
         }"
         :title="focusTitle(day)"
+        @click="$emit('select', day)"
+        @contextmenu.prevent="onDayContext($event, day)"
+        @dragover.prevent="onColDragOver($event, day)"
+        @drop="onColDrop($event, day)"
 >
         <!-- Day header -->
         <div class="flex items-center justify-between mb-2">
@@ -39,12 +39,12 @@
             class="border flex items-start gap-1.5 rounded px-2 py-1.5 text-[10px] cursor-move group"
             :style="{ background: itemColor(item) + '12', borderColor: itemColor(item) + '33', opacity: dragSource?.id === item.id ? 0.4 : 1 }"
             draggable="true"
+            :class="{ 'ring-1 ring-[var(--eg-accent)]': dragOver === item.id }"
             @dragstart.stop="onItemDragStart($event, item)"
             @dragend.stop="onItemDragEnd"
             @contextmenu.stop.prevent="onItemContext($event, item)"
             @dragover.prevent
             @drop.stop="onItemDrop($event, item, day)"
-            :class="{ 'ring-1 ring-[var(--eg-accent)]': dragOver === item.id }"
           >
             <span class="shrink-0 h-3 w-3 rounded-full" :style="{ background: itemColor(item) }" />
             <div class="flex-1 min-w-0">
@@ -73,16 +73,14 @@
 </template>
 
 <script setup lang="ts">
-import { timeLabel } from '~/lib/calendar'
-import type { CalendarItem, Topic } from '~/lib/types'
-import type { ContextMenuEntry } from '~/composables/useContextMenu'
-import type { PresenceUser } from '~/composables/usePresence'
-import {
+import { timeLabel,
   parseIsoDay,
   addDays,
   dayLabel,
-  todayIso,
-} from '~/lib/calendar'
+  todayIso } from '~/lib/calendar'
+import type { CalendarItem, Topic } from '~/lib/types'
+import type { ContextMenuEntry } from '~/composables/useContextMenu'
+import type { PresenceUser } from '~/composables/usePresence'
 import { computed, ref } from 'vue'
 import { itemKindColor, itemKindLabel } from '~/lib/types'
 import { avatarColor } from '~/lib/colors'

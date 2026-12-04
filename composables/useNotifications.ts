@@ -5,9 +5,8 @@
  * Subscribes to realtime updates so the bell badge updates live.
  */
 import { ref, shallowRef, computed } from 'vue'
-import { edgeFunctionUrl } from '~/lib/supabase'
+import { edgeFunctionUrl, useSupabase } from '~/lib/supabase'
 import { useSupabaseAuth } from '~/composables/useSupabaseAuth'
-import { useSupabase } from '~/lib/supabase'
 
 export interface Notification {
   id: string

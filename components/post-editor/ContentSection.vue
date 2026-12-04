@@ -13,10 +13,10 @@
           type="text"
           class="eg-field"
           :value="form.title"
-          @input="form.title = ($event.target as HTMLInputElement).value"
           maxlength="300"
           placeholder="e.g. Giving Tuesday — matched donation"
           :disabled="readonly"
+          @input="form.title = ($event.target as HTMLInputElement).value"
         />
       </div>
       <div class="space-y-2">
@@ -31,10 +31,10 @@
           class="eg-textarea"
           rows="6"
           :value="form.caption"
-          @input="form.caption = ($event.target as HTMLTextAreaElement).value"
           maxlength="10000"
           placeholder="Greetings EG Family! ..."
           :disabled="readonly"
+          @input="form.caption = ($event.target as HTMLTextAreaElement).value"
         ></textarea>
       </div>
       <div class="space-y-2">
@@ -44,9 +44,9 @@
           type="text"
           class="eg-field"
           :value="form.hashtags"
-          @input="form.hashtags = ($event.target as HTMLInputElement).value"
           placeholder="#EarthGuardians #ClimateAction"
           :disabled="readonly"
+          @input="form.hashtags = ($event.target as HTMLInputElement).value"
         />
         <p class="eg-hint">Space-separated.</p>
       </div>
@@ -57,5 +57,6 @@
 <script setup lang="ts">
 import type { PostForm } from './types'
 
-defineProps<{ form: PostForm; readonly?: boolean }>()
+const form = defineModel<PostForm>('form', { required: true })
+defineProps<{ readonly?: boolean }>()
 </script>

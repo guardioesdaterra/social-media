@@ -13,10 +13,10 @@
           type="text"
           class="eg-field"
           :value="form.title"
-          @input="form.title = ($event.target as HTMLInputElement).value"
           maxlength="200"
           placeholder="e.g. December 2026 — Year in Review"
           required
+          @input="form.title = ($event.target as HTMLInputElement).value"
         />
       </div>
       <div class="space-y-2">
@@ -26,16 +26,16 @@
           type="text"
           class="eg-field"
           :value="form.subject"
-          @input="form.subject = ($event.target as HTMLInputElement).value"
           maxlength="200"
           placeholder="e.g. Our year in review + what's next"
           required
+          @input="form.subject = ($event.target as HTMLInputElement).value"
         />
       </div>
       <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div class="space-y-2">
           <label class="eg-field-label" for="nl-status">Status</label>
-          <select id="nl-status" class="eg-select" v-model="form.status">
+          <select id="nl-status" v-model="form.status" class="eg-select">
             <option value="draft">Draft</option>
             <option value="scheduled">Scheduled</option>
             <option value="sent">Sent</option>
@@ -59,8 +59,8 @@
           type="text"
           class="eg-field"
           :value="form.recipient_list"
-          @input="form.recipient_list = ($event.target as HTMLInputElement).value"
           placeholder="newsletter@earthguardians.org, updates@earthguardians.org"
+          @input="form.recipient_list = ($event.target as HTMLInputElement).value"
         />
         <p class="eg-hint">Comma-separated emails. Leave blank to use the default mailing list.</p>
       </div>
@@ -71,5 +71,5 @@
 <script setup lang="ts">
 import type { NewsletterForm } from './types'
 
-defineProps<{ form: NewsletterForm }>()
+const form = defineModel<NewsletterForm>('form', { required: true })
 </script>

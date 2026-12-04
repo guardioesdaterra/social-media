@@ -13,9 +13,9 @@
           type="date"
           class="eg-field"
           :value="form.day"
-          @input="form.day = ($event.target as HTMLInputElement).value"
           required
           :disabled="readonly"
+          @input="form.day = ($event.target as HTMLInputElement).value"
         />
         <p class="eg-hint">All-day post when no time is set.</p>
       </div>
@@ -26,8 +26,8 @@
           type="time"
           class="eg-field"
           :value="form.scheduled_at ?? ''"
-          @input="form.scheduled_at = ($event.target as HTMLInputElement).value || null"
           :disabled="readonly"
+          @input="form.scheduled_at = ($event.target as HTMLInputElement).value || null"
         />
         <p class="eg-hint">Leave blank for an all-day post.</p>
       </div>
@@ -38,5 +38,6 @@
 <script setup lang="ts">
 import type { PostForm } from './types'
 
-defineProps<{ form: PostForm; readonly?: boolean }>()
+const form = defineModel<PostForm>('form', { required: true })
+defineProps<{ readonly?: boolean }>()
 </script>
