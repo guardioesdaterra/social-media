@@ -54,7 +54,7 @@
             :class="n.id === activeId ? 'bg-[var(--eg-accent-soft)] text-white' : 'text-zinc-400 hover:text-white'"
             @click="activeId = n.id"
           >
-            {{ titleOf(n.text) }}
+            {{ titleOf(n.id) }}
           </button>
           <button type="button" class="shrink-0 rounded px-2 py-1 text-[11px] text-[var(--eg-accent)] hover:text-white" @click="addNote">+ New</button>
         </nav>
@@ -62,7 +62,7 @@
         <div class="flex min-h-0 flex-1" :class="mode === 'split' ? 'flex-col' : ''">
           <textarea
             v-if="mode !== 'preview'"
-            v-model="active.text"
+            v-model="draft"
             class="min-h-0 w-full flex-1 resize-none bg-transparent p-4 font-mono text-[13px] leading-relaxed text-zinc-200 outline-none placeholder:text-zinc-600"
             :class="mode === 'split' ? 'border-b border-[var(--eg-border)]' : ''"
             placeholder="# Title&#10;Write in markdown. **bold**, *italic*, - lists, `code`"
@@ -78,7 +78,8 @@
         </div>
 
         <footer class="flex shrink-0 items-center justify-between border-t border-[var(--eg-border)] px-3 py-1.5 text-[10px] text-zinc-500">
-          <span>Saved in this browser only</span>
+          <span v-if="live">Shared live with everyone connected</span>
+          <span v-else>Local copy, syncs when connected</span>
           <button type="button" class="text-zinc-500 transition hover:text-red-400" @click="removeNote">Delete note</button>
         </footer>
       </aside>
@@ -90,39 +91,40 @@
 import { computed, watch } from 'vue'
 import { useLocalStorage } from '@vueuse/core'
 import { renderMarkdown } from '~/lib/markdown'
-
-interface Note {
-  id: string
-  text: string
-}
+import { useNotes } from '~/composables/useNotes'
 
 const modes = ['edit', 'split', 'preview'] as const
 const open = ref(false)
 const mode = useLocalStorage<(typeof modes)[number]>('eg-notes-mode', 'split')
-const notes = useLocalStorage<Note[]>('eg-notes-v1', [{ id: 'n1', text: '# Notes\nWrite **markdown** here.' }])
-const activeId = useLocalStorage('eg-notes-active', 'n1')
 
-if (!notes.value.length) notes.value.push({ id: `n${Date.now()}`, text: '' })
-const active = computed<Note>(() => notes.value.find((n) => n.id === activeId.value) ?? notes.value[0]!)
-watch(active, (n) => { if (activeId.value !== n.id) activeId.value = n.id }, { immediate: true })
+const { notes, activeId, live, noteText, addNote: addSharedNote, removeNote: removeSharedNote } = useNotes()
 
-const html = computed(() => renderMarkdown(active.value.text))
+const active = computed(() => notes.value.find((n) => n.id === activeId.value) ?? notes.value[0])
+watch(notes, (list) => {
+  if (!list.length) addSharedNote()
+  else if (!list.some((n) => n.id === activeId.value)) activeId.value = list[0]!.id
+}, { immediate: true, deep: true })
 
-function titleOf(text: string): string {
+const activeText = computed(() => (active.value ? noteText(active.value.id).value : ''))
+const html = computed(() => renderMarkdown(activeText.value))
+
+const draft = computed<string>({
+  get: () => activeText.value,
+  set: (v) => { if (active.value) noteText(active.value.id).value = v },
+})
+
+function titleOf(id: string): string {
+  const text = noteText(id).value
   const first = text.split('\n').find((l) => l.trim()) ?? ''
   return first.replace(/^#+\s*/, '').trim() || 'Untitled'
 }
 function addNote() {
-  const n = { id: `n${Date.now()}`, text: '# New note\n' }
-  notes.value.push(n)
-  activeId.value = n.id
-  mode.value = mode.value === 'preview' ? 'split' : mode.value
+  addSharedNote()
+  if (mode.value === 'preview') mode.value = 'split'
 }
 function removeNote() {
-  if (!window.confirm('Delete this note?')) return
-  const rest = notes.value.filter((n) => n.id !== active.value.id)
-  notes.value = rest.length ? rest : [{ id: `n${Date.now()}`, text: '' }]
-  activeId.value = notes.value[0]!.id
+  if (!active.value || !window.confirm('Delete this note for everyone?')) return
+  removeSharedNote(active.value.id)
 }
 </script>
 
