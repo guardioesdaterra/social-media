@@ -40,10 +40,15 @@ const applying = new Set<string>()
 
 function readArray() {
   if (!yarr) return
+  const seen = new Set<string>()
   notes.value = yarr.toArray().map((m) => ({
     id: String(m.get('id') ?? ''),
     createdAt: Number(m.get('createdAt') ?? 0),
-  })).filter((n) => n.id)
+  })).filter((n) => {
+    if (!n.id || seen.has(n.id)) return false // dedupe concurrent seeds
+    seen.add(n.id)
+    return true
+  })
 }
 
 function scheduleSave() {
@@ -98,8 +103,11 @@ function init() {
 
   yarr.observe(readArray)
   readArray()
-  if (!notes.value.length) seedFromCache()
-  ready.value = true
+  // Never seed before the shared snapshot is loaded (each new session used to
+  // append its own default note). Offline fallback only if realtime never connects.
+  setTimeout(() => {
+    if (!live.value && doc) { seedFromCache(); ready.value = true }
+  }, 5000)
 }
 
 /** First run after notes existed only locally: migrate localStorage notes in. */
@@ -111,7 +119,7 @@ function seedFromCache() {
   for (const [id, text] of Object.entries(localCache.value)) {
     if (!seeds.some(([sid]) => sid === id)) seeds.push([id, text])
   }
-  if (!seeds.length) seeds.push([`n${Date.now()}`, '# Notes\nWrite **markdown** here.'])
+  if (!seeds.length) seeds.push(['n-welcome', '# Notes\nWrite **markdown** here.'])
   doc.transact(() => {
     for (const [id, text] of seeds) {
       const m = new Y.Map<unknown>()
