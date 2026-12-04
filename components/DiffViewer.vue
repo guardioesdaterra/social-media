@@ -5,8 +5,8 @@
       <div class="flex items-center gap-2">
         <button
           class="eg-btn-ghost !px-2 !py-1 text-[10px]"
-          @click="goToPrev"
           :disabled="!canGoPrev"
+          @click="goToPrev"
         >
           ← Prev
         </button>
@@ -15,8 +15,8 @@
         </span>
         <button
           class="eg-btn-ghost !px-2 !py-1 text-[10px]"
-          @click="goToNext"
           :disabled="!canGoNext"
+          @click="goToNext"
         >
           Next →
         </button>

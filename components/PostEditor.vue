@@ -31,11 +31,11 @@
 
         <!-- Form (left / mobile-first stacked) — Preview (right / desktop side-by-side) -->
         <div ref="paneContainer" class="relative flex min-h-0 flex-1 min-w-0 flex-col lg:flex-row" :style="dividerStyle">
-          <form id="post-editor-form" @submit.prevent="handleSubmit" class="flex-1 min-h-0 min-w-0 overflow-y-auto" :class="{ 'lg:w-full': !previewOpen }">
+          <form id="post-editor-form" class="flex-1 min-h-0 min-w-0 overflow-y-auto" :class="{ 'lg:w-full': !previewOpen }" @submit.prevent="handleSubmit">
             <div class="mx-auto w-full max-w-xl space-y-6 px-4 py-6 sm:px-6 lg:max-w-none lg:px-0 lg:py-0">
-              <ScheduleSection :form="form" :readonly="reviewMode && !editing" />
-              <ClassificationSection :form="form" :topics="topics" :readonly="reviewMode && !editing" />
-              <ContentSection :form="form" :readonly="reviewMode && !editing" />
+              <ScheduleSection v-model:form="form" :readonly="reviewMode && !editing" />
+              <ClassificationSection v-model:form="form" :topics="topics" :readonly="reviewMode && !editing" />
+              <ContentSection v-model:form="form" :readonly="reviewMode && !editing" />
               <MediaSection
                 :form="form"
                 :media-source="mediaSource"
@@ -102,11 +102,11 @@
   <!-- Sibling of the sheet (never inside <Transition>): it must stack above the editor. -->
   <GoogleDrivePicker
     :open="gdrivePickerOpen"
+    :selection-mode="gdriveSelectionMode"
     @select="onGoogleDriveSelect"
     @cancel="onGoogleDriveCancel"
     @update:open="gdrivePickerOpen = $event"
-    @update:selectionMode="gdriveSelectionMode = $event"
-    :selection-mode="gdriveSelectionMode"
+    @update:selection-mode="gdriveSelectionMode = $event"
   />
 </template>
 
@@ -393,7 +393,7 @@ function startResize(event: MouseEvent) {
   const onMove = (move: MouseEvent) => {
     const rect = paneContainer.value?.getBoundingClientRect()
     const width = rect?.width || 1
-    let pct = startWidth + ((move.clientX - startX) / width) * 100
+    const pct = startWidth + ((move.clientX - startX) / width) * 100
     paneWidth.value = Math.min(80, Math.max(20, pct))
   }
 

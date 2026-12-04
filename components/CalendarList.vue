@@ -1,12 +1,12 @@
 <template>
   <section class="eg-card overflow-hidden rounded-2xl eg-card-hover" aria-label="Calendar list">
     <div class="overflow-y-auto">
-      <div v-for="(day, di) in groupedDays" :key="day" class="mb-4">
+      <div v-for="day in groupedDays" :key="day" class="mb-4">
         <div
           class="flex items-center gap-2 px-3 py-2 border-b border-[var(--eg-border)] bg-white/[0.02] cursor-pointer select-none"
-          @click="$emit('select', day)"
           :style="focusStyle(day)"
           :title="focusTitle(day)"
+          @click="$emit('select', day)"
         >
           <span class="min-w-0 truncate text-xs font-semibold text-zinc-400 uppercase tracking-wider">
             {{ dayLabel(day) }}
@@ -22,11 +22,11 @@
             :key="item.id"
             class="flex items-start gap-2 px-3 py-2.5 cursor-move transition hover:bg-white/[0.02]"
             draggable="true"
+            :class="{ 'bg-white/[0.03]': dragOver === item.id }"
             @dragstart="onDragStart($event, item)"
             @dragend="onDragEnd"
             @dragover.prevent
             @drop="onDrop($event, item, day)"
-            :class="{ 'bg-white/[0.03]': dragOver === item.id }"
           >
             <!-- Kind color dot -->
             <span
@@ -100,10 +100,9 @@
 </template>
 
 <script setup lang="ts">
-import { timeLabel } from '~/lib/calendar'
+import { timeLabel, dayLabel } from '~/lib/calendar'
 import type { CalendarItem, CalendarItemPost, PostStatus, Topic } from '~/lib/types'
 import type { PresenceUser } from '~/composables/usePresence'
-import { dayLabel } from '~/lib/calendar'
 import { computed, ref } from 'vue'
 import { itemKindColor, itemKindLabel, statusLabel } from '~/lib/types'
 import { useSupabaseAuth } from '~/composables/useSupabaseAuth'
