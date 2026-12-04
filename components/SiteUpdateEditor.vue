@@ -19,11 +19,11 @@
 
         <!-- Form (left / mobile-first stacked) — Preview (right / desktop side-by-side) -->
         <div ref="paneContainer" class="relative flex flex-col h-full min-w-0 lg:flex-row" :style="dividerStyle">
-          <form id="siteupdate-editor-form" @submit.prevent="handleSubmit" class="flex-1 min-h-0 min-w-0 overflow-y-auto" :class="{ 'lg:w-full': !previewOpen }">
+          <form id="siteupdate-editor-form" class="flex-1 min-h-0 min-w-0 overflow-y-auto" :class="{ 'lg:w-full': !previewOpen }" @submit.prevent="handleSubmit">
             <div class="mx-auto w-full max-w-xl space-y-6 px-4 py-6 sm:px-6 lg:max-w-none lg:px-0 lg:py-0">
-              <DetailsSection :form="form" />
-              <ContentSection :form="form" />
-              <WaybackSection :form="form" />
+              <DetailsSection v-model:form="form" />
+              <ContentSection v-model:form="form" />
+              <WaybackSection v-model:form="form" />
               <div v-if="!previewOpen" class="mt-4 flex justify-center">
                 <button type="button" class="eg-btn-apple-secondary text-xs" @click="previewOpen = true">Show preview</button>
               </div>
@@ -172,7 +172,7 @@ function startResize(event: MouseEvent) {
   const onMove = (move: MouseEvent) => {
     const rect = paneContainer.value?.getBoundingClientRect()
     const width = rect?.width || 1
-    let pct = startWidth + ((move.clientX - startX) / width) * 100
+    const pct = startWidth + ((move.clientX - startX) / width) * 100
     paneWidth.value = Math.min(80, Math.max(20, pct))
   }
 

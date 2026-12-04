@@ -14,9 +14,9 @@
         class="eg-textarea font-mono text-[13px]"
         rows="12"
         :value="form.content"
-        @input="form.content = ($event.target as HTMLTextAreaElement).value"
         placeholder="<h1>Welcome</h1><p>...</p>"
         required
+        @input="form.content = ($event.target as HTMLTextAreaElement).value"
       ></textarea>
     </div>
   </section>
@@ -25,5 +25,5 @@
 <script setup lang="ts">
 import type { SiteUpdateForm } from './types'
 
-defineProps<{ form: SiteUpdateForm }>()
+const form = defineModel<SiteUpdateForm>('form', { required: true })
 </script>

@@ -3,8 +3,8 @@
       <div
         v-show="modelOpen"
         class="fixed inset-0 z-[100] flex pointer-events-none"
-        @click.self="close"
         :class="{ 'items-end pb-4 sm:pb-6': isMobile, 'items-center justify-center p-4 sm:p-6': !isMobile }"
+        @click.self="close"
       >
       <!-- Backdrop -->
       <div
@@ -46,8 +46,8 @@
               class="eg-icon-btn shrink-0"
               aria-label="Undo"
               :disabled="!canUndo"
-              @click="emit('undo')"
               :title="canUndo ? 'Undo' : ''"
+              @click="emit('undo')"
             >
               <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h10a8 8 0 008 8v2M3 10l6 6m-6-6l6-6" />
@@ -58,8 +58,8 @@
               class="eg-icon-btn shrink-0"
               aria-label="Redo"
               :disabled="!canRedo"
-              @click="emit('redo')"
               :title="canRedo ? 'Redo' : ''"
+              @click="emit('redo')"
             >
               <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M21 10h-10a8 8 0 01-8 8v2M21 10l-6 6m6-6l6-6" />

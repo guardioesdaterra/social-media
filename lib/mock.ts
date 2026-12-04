@@ -263,7 +263,7 @@ let posts = [...POSTS]
 let newsletters = [...NEWSLETTERS]
 let siteUpdates = [...SITE_UPDATES]
 let version = 1
-let settings: Record<string, unknown> = {
+const settings: Record<string, unknown> = {
   default_year: 2026,
   default_month: 12,
   week_start: 'sunday',

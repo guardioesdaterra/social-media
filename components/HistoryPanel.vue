@@ -3,8 +3,8 @@
     <div
       v-show="modelOpen"
       class="fixed inset-0 z-[100] flex pointer-events-none"
-      @click.self="close"
       :class="{ 'items-end pb-4 sm:pb-6': isMobile, 'items-center justify-center p-4 sm:p-6': !isMobile }"
+      @click.self="close"
     >
       <!-- Backdrop -->
       <div

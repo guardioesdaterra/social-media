@@ -13,10 +13,10 @@
           type="text"
           class="eg-field"
           :value="form.title"
-          @input="form.title = ($event.target as HTMLInputElement).value"
           maxlength="200"
           placeholder="e.g. New restoration dashboard launched"
           required
+          @input="form.title = ($event.target as HTMLInputElement).value"
         />
       </div>
       <div class="space-y-2">
@@ -26,17 +26,17 @@
           type="text"
           class="eg-field"
           :value="form.slug"
-          @input="form.slug = ($event.target as HTMLInputElement).value"
           maxlength="200"
           placeholder="e.g. restoration-dashboard"
           required
+          @input="form.slug = ($event.target as HTMLInputElement).value"
         />
         <p class="eg-hint">Lowercase, digits and hyphens only.</p>
       </div>
       <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div class="space-y-2">
           <label class="eg-field-label" for="su-status">Status</label>
-          <select id="su-status" class="eg-select" v-model="form.status">
+          <select id="su-status" v-model="form.status" class="eg-select">
             <option value="draft">Draft</option>
             <option value="published">Published</option>
             <option value="archived">Archived</option>
@@ -60,8 +60,8 @@
           type="url"
           class="eg-field"
           :value="form.url"
-          @input="form.url = ($event.target as HTMLInputElement).value"
           placeholder="https://earthguardians.org/restoration-dashboard"
+          @input="form.url = ($event.target as HTMLInputElement).value"
         />
       </div>
     </div>
@@ -71,5 +71,5 @@
 <script setup lang="ts">
 import type { SiteUpdateForm } from './types'
 
-defineProps<{ form: SiteUpdateForm }>()
+const form = defineModel<SiteUpdateForm>('form', { required: true })
 </script>
