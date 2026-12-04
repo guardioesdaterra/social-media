@@ -1,0 +1,40 @@
+name: 🗄️ DB migration (manual)
+
+# Applies one SQL file from scripts/migrations/ against the Supabase database.
+# Additive migrations only. Runs exclusively via manual dispatch.
+
+on:
+  workflow_dispatch:
+    inputs:
+      migration:
+        description: 'File name under scripts/migrations/ (e.g. 0003_eg_notes_crdt.sql)'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate migration file
+        run: |
+          case "${{ inputs.migration }}" in
+            *..* | */* | *\* ) echo "invalid migration name"; exit 1 ;;
+          esac
+          test -f "scripts/migrations/${{ inputs.migration }}" || { echo "file not found"; exit 1; }
+
+      - name: Apply migration
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -f "scripts/migrations/${{ inputs.migration }}"
+
+      - name: Confirm applied
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          psql "$SUPABASE_DB_URL" -c "\dt public.*"
