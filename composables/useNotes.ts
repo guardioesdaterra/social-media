@@ -220,6 +220,7 @@ export function useNotes() {
     notes: computed(() => notes.value),
     activeId,
     live,
+    ready: computed(() => ready.value),
     noteText,
     addNote,
     removeNote,

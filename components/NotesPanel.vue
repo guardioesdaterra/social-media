@@ -97,11 +97,11 @@ const modes = ['edit', 'split', 'preview'] as const
 const open = ref(false)
 const mode = useLocalStorage<(typeof modes)[number]>('eg-notes-mode', 'split')
 
-const { notes, activeId, live, noteText, addNote: addSharedNote, removeNote: removeSharedNote } = useNotes()
+const { notes, activeId, live, ready, noteText, addNote: addSharedNote, removeNote: removeSharedNote } = useNotes()
 
 const active = computed(() => notes.value.find((n) => n.id === activeId.value) ?? notes.value[0])
 watch(notes, (list) => {
-  if (!list.length) addSharedNote()
+  if (!list.length) { if (ready.value) addSharedNote() } // wait for the shared snapshot before creating
   else if (!list.some((n) => n.id === activeId.value)) activeId.value = list[0]!.id
 }, { immediate: true, deep: true })
 
