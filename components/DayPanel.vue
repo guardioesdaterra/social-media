@@ -21,12 +21,12 @@
           opacity: dragSource?.id === item.id ? 0.4 : 1,
         }"
         draggable="true"
+        :class="{ 'ring-1 ring-[var(--eg-accent)]': dragOver === item.id }"
         @dragstart="onItemDragStart($event, item)"
         @dragend="onItemDragEnd"
         @contextmenu.stop.prevent="onItemContext($event, item)"
         @dragover.prevent
         @drop="onItemDrop($event, item)"
-        :class="{ 'ring-1 ring-[var(--eg-accent)]': dragOver === item.id }"
       >
         <div class="flex items-start gap-2.5">
           <span
@@ -138,10 +138,9 @@
 import type { CalendarItem, CalendarItemKind, CalendarItemPost, CalendarPost, PostStatus, Topic } from '~/lib/types'
 import type { ContextMenuEntry } from '~/composables/useContextMenu'
 import { dayLabel, timeLabel } from '~/lib/calendar'
-import { statusLabel } from '~/lib/types'
+import { statusLabel, itemKindColor, itemKindLabel } from '~/lib/types'
 import { computed, ref } from 'vue'
 import { useSupabaseAuth } from '~/composables/useSupabaseAuth'
-import { itemKindColor, itemKindLabel } from '~/lib/types'
 import CreateMenu from '~/components/CreateMenu.vue'
 
 const props = defineProps<{

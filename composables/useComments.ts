@@ -10,9 +10,8 @@
  *   – trigger the tag-notify edge function to send emails
  */
 import { ref, shallowRef, computed } from 'vue'
-import { edgeFunctionUrl } from '~/lib/supabase'
+import { edgeFunctionUrl, useSupabase } from '~/lib/supabase'
 import { useSupabaseAuth } from '~/composables/useSupabaseAuth'
-import { useSupabase } from '~/lib/supabase'
 
 export interface Commentary {
   id: string

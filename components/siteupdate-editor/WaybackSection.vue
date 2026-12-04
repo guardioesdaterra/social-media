@@ -84,20 +84,20 @@ import { ref, computed } from 'vue'
 import WaybackPicker from '../WaybackPicker.vue'
 import DiffViewer from '../DiffViewer.vue'
 
-const props = defineProps<{ form: SiteUpdateForm }>()
+const form = defineModel<SiteUpdateForm>('form', { required: true })
 
 const waybackTab = ref<'snapshots' | 'diff'>('snapshots')
 const waybackSnapshots = ref<WaybackSnapshot[]>([])
 const previewSnapshot = ref<WaybackSnapshot | null>(null)
 
 const previewReplayUrl = computed(() => {
-  if (!previewSnapshot.value || !props.form.url) return ''
-  return `https://web.archive.org/web/${previewSnapshot.value.timestamp}/${props.form.url}`
+  if (!previewSnapshot.value || !form.value.url) return ''
+  return `https://web.archive.org/web/${previewSnapshot.value.timestamp}/${form.value.url}`
 })
 
 function onSnapshotsLoaded(snapshots: WaybackSnapshot[]) {
   waybackSnapshots.value = snapshots
-  props.form.snapshot_timestamps = snapshots.map(s => s.timestamp)
+  form.value.snapshot_timestamps = snapshots.map(s => s.timestamp)
 }
 
 function onSelectSnapshot(snap: WaybackSnapshot) {
@@ -111,10 +111,10 @@ function onCompareSnapshots(snapshots: WaybackSnapshot[]) {
 }
 
 function onDiffChange(from: WaybackSnapshot, to: WaybackSnapshot) {
-  props.form.last_diff = JSON.stringify({
+  form.value.last_diff = JSON.stringify({
     from: from.timestamp,
     to: to.timestamp,
-    url: props.form.url,
+    url: form.value.url,
   })
 }
 

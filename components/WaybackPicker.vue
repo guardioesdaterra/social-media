@@ -8,9 +8,9 @@
       <div class="flex gap-2">
         <input
           id="wb-url"
+          v-model="urlInput"
           type="url"
           class="eg-input text-sm flex-1"
-          v-model="urlInput"
           placeholder="https://earthguardians.org/page"
           @keyup.enter="loadSnapshots"
         />
@@ -24,8 +24,8 @@
         <button
           class="eg-btn-ghost !px-3 !py-1.5 text-xs whitespace-nowrap"
           :disabled="capturing || !urlInput"
-          @click="captureNow"
           title="Capture now on Wayback Machine"
+          @click="captureNow"
         >
           {{ capturing ? '...' : '📸' }}
         </button>
@@ -66,7 +66,7 @@
       <!-- Snapshot items -->
       <div class="max-h-64 overflow-y-auto space-y-1 pr-1">
         <button
-          v-for="(snap, i) in snapshots"
+          v-for="snap in snapshots"
           :key="snap.timestamp"
           class="w-full text-left p-2 rounded-lg border transition-all"
           :class="[

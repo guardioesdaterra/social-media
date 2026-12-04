@@ -76,8 +76,7 @@
 </template>
 
 <script setup lang="ts">
-import type { Commentary } from '~/composables/useComments'
-import type { CommentTarget } from '~/composables/useComments'
+import type { Commentary, CommentTarget } from '~/composables/useComments'
 import { manager, session } from '~/composables/useSupabaseAuth'
 
 const props = defineProps<{

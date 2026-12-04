@@ -13,7 +13,7 @@
           </button>
         </div>
 
-        <h1 class="min-w-0 flex-1 truncate text-center text-sm font-semibold text-white sm:text-base">
+        <h1 class="hidden min-w-0 flex-1 truncate text-center text-sm font-semibold text-white sm:block sm:text-base">
           Newsletters
         </h1>
 

@@ -14,9 +14,9 @@
         class="eg-textarea font-mono text-[13px]"
         rows="14"
         :value="form.body"
-        @input="form.body = ($event.target as HTMLTextAreaElement).value"
         placeholder="<p>Greetings EG Family!</p>..."
         required
+        @input="form.body = ($event.target as HTMLTextAreaElement).value"
       ></textarea>
     </div>
   </section>
@@ -25,5 +25,5 @@
 <script setup lang="ts">
 import type { NewsletterForm } from './types'
 
-defineProps<{ form: NewsletterForm }>()
+const form = defineModel<NewsletterForm>('form', { required: true })
 </script>
