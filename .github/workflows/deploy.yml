@@ -1,8 +1,13 @@
 name: 🚀 Deploy to GitHub Pages
 
+# One Pages site, two builds (same pattern as EG-Maps' deploy.yml):
+#   master -> https://guardioesdaterra.github.io/social-media/        (unchanged)
+#   dev    -> https://guardioesdaterra.github.io/social-media/dev/    (test site)
+# Pages serves a single artifact per repo, so every run builds BOTH branches
+# and ships them together. A push to either branch refreshes both paths.
 on:
   push:
-    branches: [master]
+    branches: [master, dev]
   workflow_dispatch:
 
 permissions:
@@ -11,7 +16,8 @@ permissions:
   id-token: write
 
 concurrency:
-  group: pages-${{ github.ref }}
+  # One deployment at a time for the whole site, whichever branch triggered it.
+  group: pages-site
   cancel-in-progress: true
 
 env:
@@ -19,13 +25,15 @@ env:
   PNPM_VERSION: '12.6.0'
 
 jobs:
-  build:
-    name: '🏗️ Build · Nuxt SSG'
+  build-main:
+    name: '🏗️ Build · production (master) at /social-media/'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - name: 📥 Checkout
+      - name: 📥 Checkout master
         uses: actions/checkout@v6
+        with:
+          ref: master
 
       - uses: pnpm/action-setup@v4
         with:
@@ -43,21 +51,102 @@ jobs:
       - name: 🔧 Prepare Nuxt types
         run: npx nuxi prepare
 
-      - name: 🏗️ Generate static site
+      - name: 🏗️ Generate static site (master)
         run: pnpm generate
         env:
           NUXT_APP_BASE_URL: /social-media/
           NUXT_PUBLIC_SUPABASE_URL: ${{ secrets.NUXT_PUBLIC_SUPABASE_URL }}
           NUXT_PUBLIC_SUPABASE_KEY: ${{ secrets.NUXT_PUBLIC_SUPABASE_KEY }}
 
-      - name: 📤 Upload site artifact
-        uses: actions/upload-pages-artifact@v5
+      - name: 📤 Upload master site artifact
+        uses: actions/upload-artifact@v6
         with:
+          name: site-main
           path: .output/public
+          retention-days: 1
+
+  build-dev:
+    name: '🧪 Build · test site (dev) at /social-media/dev/'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: 📥 Checkout dev
+        uses: actions/checkout@v6
+        with:
+          ref: dev
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+          run_install: false
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+
+      - name: 📦 Install dependencies
+        run: pnpm install --frozen-lockfile --prefer-offline --ignore-scripts
+
+      - name: 🔧 Prepare Nuxt types
+        run: npx nuxi prepare
+
+      - name: 🏗️ Generate static site (dev)
+        run: pnpm generate
+        env:
+          NUXT_APP_BASE_URL: /social-media/dev/
+          NUXT_PUBLIC_SUPABASE_URL: ${{ secrets.NUXT_PUBLIC_SUPABASE_URL }}
+          NUXT_PUBLIC_SUPABASE_KEY: ${{ secrets.NUXT_PUBLIC_SUPABASE_KEY }}
+
+      - name: ✅ Verify dev build is rooted at /social-media/dev/
+        run: |
+          test -f .output/public/index.html
+          grep -q '/social-media/dev/_nuxt/' .output/public/index.html
+
+      - name: 📤 Upload dev site artifact
+        uses: actions/upload-artifact@v6
+        with:
+          name: site-dev
+          path: .output/public
+          retention-days: 1
+
+  assemble:
+    name: '📦 Assemble combined site'
+    runs-on: ubuntu-latest
+    needs: [build-main, build-dev]
+    # Master is the product: deploy it even if the dev build failed.
+    if: always() && needs.build-main.result == 'success'
+    steps:
+      - name: 📥 Download master site
+        uses: actions/download-artifact@v7
+        with:
+          name: site-main
+          path: _site
+
+      - name: 📥 Download dev site
+        if: needs.build-dev.result == 'success'
+        uses: actions/download-artifact@v7
+        with:
+          name: site-dev
+          path: _site/dev
+
+      - name: 🔍 Verify structure
+        run: |
+          test -f _site/index.html
+          if [ "${{ needs.build-dev.result }}" = "success" ]; then
+            test -f _site/dev/index.html
+            echo "dev site included at /dev/"
+          else
+            echo "::warning::dev build failed; deploying master only (no /dev/)"
+          fi
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
 
   deploy:
     name: '🚀 Deploy to Pages'
-    needs: build
+    needs: assemble
     runs-on: ubuntu-latest
     environment:
       name: github-pages
