@@ -604,3 +604,22 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* Touch devices: keep tap targets at a comfortable size (WCAG 2.5.8 / HIG 44pt) */
+@media (pointer: coarse) {
+  .eg-btn-primary,
+  .eg-btn-ghost,
+  .eg-btn-danger,
+  .eg-icon-btn,
+  .eg-header-btn,
+  .eg-segmented-item {
+    min-height: 40px;
+    min-width: 40px;
+  }
+  header nav a,
+  header a[href] {
+    min-height: 40px;
+    display: inline-flex;
+    align-items: center;
+  }
+}
