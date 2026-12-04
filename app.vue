@@ -13,6 +13,7 @@
     <ToastHost />
     <OnlineNow />
     <CommentaryDrawer />
+    <NotesPanel v-if="phase === 'manager'" />
   </div>
 </template>
 
