@@ -134,11 +134,9 @@
     @apply flex flex-col overflow-hidden;
     background: linear-gradient(
       180deg,
-      rgba(14, 14, 16, 0.85) 0%,
-      rgba(10, 10, 11, 0.92) 100%
+      rgba(14, 14, 16, 0.98) 0%,
+      rgba(10, 10, 11, 0.99) 100%
     );
-    backdrop-filter: blur(24px) saturate(120%);
-    -webkit-backdrop-filter: blur(24px) saturate(120%);
     border: 1px solid rgba(255, 255, 255, 0.06);
     box-shadow:
       inset 0 1px 0 rgba(255, 255, 255, 0.05),
@@ -148,8 +146,6 @@
   .eg-sheet-header {
     @apply flex items-center justify-between gap-4 px-6 py-4 shrink-0;
     background: rgba(255, 255, 255, 0.02);
-    backdrop-filter: blur(20px) saturate(110%);
-    -webkit-backdrop-filter: blur(20px) saturate(110%);
     border-bottom: 1px solid rgba(255, 255, 255, 0.06);
     box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.2);
   }
@@ -157,8 +153,6 @@
   .eg-sheet-footer {
     @apply flex items-center justify-end gap-3 px-6 py-4 shrink-0;
     background: rgba(255, 255, 255, 0.02);
-    backdrop-filter: blur(20px) saturate(110%);
-    -webkit-backdrop-filter: blur(20px) saturate(110%);
     border-top: 1px solid rgba(255, 255, 255, 0.06);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
   }
@@ -167,8 +161,6 @@
     @apply rounded-lg p-5 sm:p-6;
     background: rgba(255, 255, 255, 0.03);
     border: 1px solid rgba(255, 255, 255, 0.07);
-    backdrop-filter: blur(16px) saturate(130%);
-    -webkit-backdrop-filter: blur(16px) saturate(130%);
     box-shadow:
       inset 0 1px 0 rgba(255, 255, 255, 0.04),
       0 4px 12px rgba(0, 0, 0, 0.15);

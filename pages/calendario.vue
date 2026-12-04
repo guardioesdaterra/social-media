@@ -234,16 +234,16 @@
           role="dialog"
           aria-modal="true"
           :aria-label="panelMode === 'topics' ? 'Topics' : dayTitle"
-          class="fixed inset-0 z-40 flex items-end flex-col pointer-events-none transition-opacity duration-300 ease-out"
+          class="fixed inset-0 z-[60] flex flex-col justify-end pointer-events-none transition-opacity duration-300 ease-out"
           :class="{ 'opacity-100 pointer-events-auto': showSheet, 'opacity-0': !showSheet }"
           @click.self="closeSheet"
         >
           <div
-            class="absolute inset-0 bg-black/60 backdrop-blur-sm transition-opacity duration-300 ease-out"
+            class="absolute inset-0 bg-black/60 transition-opacity duration-300 ease-out"
             :class="{ 'opacity-100': showSheet, 'opacity-0': !showSheet }"
           />
           <div
-            class="relative z-10 w-full flex-col bg-[var(--eg-panel)] border-t border-[var(--eg-border)] shadow-2xl rounded-t-2xl pb-[env(safe-area-inset-bottom)] max-h-[85vh] transition-transform duration-300 ease-out"
+            class="relative z-10 flex w-full flex-col bg-[var(--eg-panel)] border-t border-[var(--eg-border)] shadow-2xl rounded-t-2xl pb-[env(safe-area-inset-bottom)] max-h-[calc(100dvh-4.5rem)] transition-transform duration-300 ease-out"
             :class="{
               'translate-y-0': showSheet,
               'translate-y-full': !showSheet,
@@ -272,7 +272,7 @@
               <CreateMenu v-if="panelMode !== 'topics'" :day="cursor" class="shrink-0" @create="onCreate($event)" />
             </div>
             <div
-              class="flex-1 overflow-y-auto p-3"
+              class="min-h-0 flex-1 overflow-y-auto p-3"
               style="-webkit-overflow-scrolling: touch; overscroll-behavior: contain;"
             >
               <TopicsPanel
