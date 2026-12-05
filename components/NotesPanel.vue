@@ -171,7 +171,7 @@
             <button
               type="button"
               class="notes-pen absolute right-3 top-3 z-10 flex h-8 w-8 items-center justify-center rounded-full border border-[var(--eg-border)] bg-[var(--eg-panel)] text-zinc-300 opacity-0 shadow-lg transition hover:text-white focus-visible:opacity-100 group-hover:opacity-100"
-              aria-label="Edit note (Live mode)"
+              aria-label="Edit note"
               title="Edit"
               @click="setMode('live')"
             >
@@ -229,13 +229,13 @@ import { parseBlocks } from '~/lib/noteBlocks'
 
 const mainModes: { id: NotesMode, label: string }[] = [
   { id: 'readonly', label: 'Read' },
-  { id: 'live', label: 'Live' },
+  { id: 'live', label: 'Edit' },
 ]
 const moreModes: { id: NotesMode, label: string, hint: string }[] = [
   { id: 'edit', label: 'Raw markdown', hint: 'Unrendered text, edit only' },
   { id: 'split', label: 'Split', hint: 'Raw text and rendered side by side' },
 ]
-const MODE_LABEL: Record<NotesMode, string> = { readonly: 'reading', live: 'live', edit: 'raw', split: 'split' }
+const MODE_LABEL: Record<NotesMode, string> = { readonly: 'reading', live: 'editing', edit: 'raw', split: 'split' }
 const open = ref(false)
 const menuOpen = ref(false)
 const confirmDelete = ref<string | null>(null)
