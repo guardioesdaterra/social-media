@@ -14,6 +14,8 @@
  *  Secrets (supabase secrets set ...), never in the repo or the browser:
  *    R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET
  *    ALLOWED_ORIGINS (optional, comma list; default https://guardioesdaterra.github.io)
+ * @notes Reuse the existing gate so there is one definition of "manager". [near: const gate = await fetch(`${base}/functions/v1/i]
+ * @notes Only the object this call was asked about, and only because it failed validation. [near: await fetch(await sign('DELETE', key, 60), { met]
  */
 import { presignUrl } from './sigv4.ts'
 
@@ -51,7 +53,6 @@ async function requireManager(req: Request): Promise<void> {
   const me = await fetch(`${base}/auth/v1/user`, { headers: { Authorization: auth, apikey: env('SUPABASE_ANON_KEY') } })
   if (!me.ok) throw new HttpError(401, 'Your session expired.')
   const email = ((await me.json()) as { email?: string }).email || ''
-  // Reuse the existing gate so there is one definition of "manager".
   const gate = await fetch(`${base}/functions/v1/is-manager`, {
     method: 'POST',
     headers: { Authorization: auth, 'Content-Type': 'application/json', apikey: env('SUPABASE_ANON_KEY') },
@@ -95,7 +96,6 @@ async function verify(params: Record<string, unknown>) {
   if (!head.ok) return { ok: false, error: 'Upload not found. Try again.' }
   const bytes = Number(head.headers.get('content-length') || 0)
   const fail = async (error: string) => {
-    // Only the object this call was asked about, and only because it failed validation.
     await fetch(await sign('DELETE', key, 60), { method: 'DELETE' })
     return { ok: false, error }
   }

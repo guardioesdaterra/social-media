@@ -1,3 +1,7 @@
+/**
+ * components/NewsletterEditor.vue
+ * @notes Do not close here: the parent closes the modal after the save promise resolves. Closing now would lose the form if the server rejects it. [near: }]
+ */
 <template>
   <Transition name="modal">
     <div v-if="open" class="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label="Newsletter editor" @click.self="close">
@@ -151,8 +155,6 @@ async function handleSubmit() {
   }
 
   emit('save', draft)
-  // Do not close here: the parent closes the modal after the save promise
-  // resolves. Closing now would lose the form if the server rejects it.
 }
 
 /* ——— resizable form / preview divider (desktop) ——— */

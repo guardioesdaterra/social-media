@@ -1,3 +1,11 @@
+/**
+ * components/GoogleDrivePicker.vue
+ * @notes Focus must enter the dialog in every state (incl. signed-out), otherwise Escape and the focus trap never see keyboard events. [near: nextTick(() => searchInput.value?.focus())]
+ * @notes Resolve a Google access token before listing anything: local cache → `google-token` edge function (stored/refreshed) → "Connect Google Drive". [near: busy.value = true]
+ * @notes Local cache empty: force a server-side refresh via the google-token edge function (stored token → Google refresh). This covers session restores where provider_token was dropped from the persisted session. [near: try {]
+ * @notes Full-page OAuth redirect — coming back re-runs initialize(). [near: return]
+ * @notes Discard the result if the user closed/cancelled or navigated meanwhile. [near: if (seq !== requestSeq || !props.open) return]
+ */
 <template>
   <Transition name="modal">
     <div
@@ -529,8 +537,6 @@ async function initialize() {
   showSignIn.value = false
   retryAction = null
   loadMessage.value = 'Loading…'
-  // Focus must enter the dialog in every state (incl. signed-out), otherwise
-  // Escape and the focus trap never see keyboard events.
   nextTick(() => searchInput.value?.focus())
 
   if (!isSignedIn.value) {
@@ -538,8 +544,6 @@ async function initialize() {
     return
   }
 
-  // Resolve a Google access token before listing anything: local cache →
-  // `google-token` edge function (stored/refreshed) → "Connect Google Drive".
   busy.value = true
   loadMessage.value = 'Connecting to Google Drive…'
   let token: string | null
@@ -554,9 +558,6 @@ async function initialize() {
   if (seq !== requestSeq) return
   busy.value = false
   if (!token) {
-    // Local cache empty: force a server-side refresh via the google-token edge
-    // function (stored token → Google refresh). This covers session restores
-    // where provider_token was dropped from the persisted session.
     try {
       token = await ensureAccessToken({ force: true })
     } catch {
@@ -614,7 +615,6 @@ async function connectGoogle() {
         showConnectError(err)
         return
       }
-      // Full-page OAuth redirect — coming back re-runs initialize().
       return
     }
 
@@ -854,7 +854,6 @@ async function confirmSelection() {
   try {
     const mediaFiles = await downloadFiles(Array.from(selectedFiles.value), { signal: controller.signal })
     if (activeAbort === controller) activeAbort = null
-    // Discard the result if the user closed/cancelled or navigated meanwhile.
     if (seq !== requestSeq || !props.open) return
     if (mediaFiles.length === 0) {
       toast.error('No downloadable media in the selection.')

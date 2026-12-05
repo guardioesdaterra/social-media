@@ -8,6 +8,7 @@
  *
  * Activity is derived from real input events (typing, clicking, selecting) and
  * falls back to `idle` after a short pause — nothing here is simulated.
+ * @notes Toast only when someone *else* starts writing (rate limited per tab). [near: if (key !== myKey && u.activity === 'writing' &&]
  */
 import { ref, computed, readonly } from 'vue'
 import { useSupabase } from '~/lib/supabase'
@@ -201,7 +202,6 @@ function syncPresence() {
       }
       next.set(key, u)
 
-      // Toast only when someone *else* starts writing (rate limited per tab).
       if (key !== myKey && u.activity === 'writing' && prevActivities.get(key) !== 'writing') {
         if (now - (lastToastAt.get(key) ?? 0) > TOAST_COOLDOWN_MS) {
           lastToastAt.set(key, now)

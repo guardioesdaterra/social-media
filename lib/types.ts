@@ -1,6 +1,8 @@
 /**
  * Domain types for the @earthguardians editorial calendar.
  * All labels exposed to the UI are English.
+ * @notes Wayback integration fields [near: wayback_url?: string | null  // Original URL for]
+ * @notes Wayback integration [near: wayback_url?: string | null]
  */
 
 export type PostFormat = 'Carousel' | 'Photo' | 'Reel' | 'Story' | 'Video'
@@ -114,7 +116,6 @@ export interface SiteUpdate {
   status: SiteUpdateStatus
   published_at: string | null
   url: string | null
-  // Wayback integration fields
   wayback_url?: string | null  // Original URL for Wayback snapshots
   snapshot_timestamps?: readonly string[]  // Array of captured timestamps
   last_diff?: string | null  // JSON string of last diff
@@ -132,7 +133,6 @@ export interface SiteUpdateDraft {
   status?: SiteUpdateStatus
   published_at?: string | null
   url?: string | null
-  // Wayback integration
   wayback_url?: string | null
   snapshot_timestamps?: string[]
   last_diff?: string | null
@@ -362,4 +362,3 @@ export function makeCalendarItem(row: CalendarPost | Newsletter | SiteUpdate, ki
       return { ...base, kind: 'site_update', site_update: row as SiteUpdate }
   }
 }
-

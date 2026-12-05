@@ -5,6 +5,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js'
  *
  * O `supabaseUrl`/`supabaseKey` são públicos por definição (anon key).
  * A autorização real acontece nas edge functions + RLS.
+ * @notes Nunca lança em SSR: o shell estático renderiza a tela de "config faltando". [near: console.error('[supabase] NUXT_PUBLIC_SUPABASE_U]
  */
 let client: SupabaseClient | null = null
 let supabaseUrl: string | null = null
@@ -28,7 +29,6 @@ export function useSupabase(): SupabaseClient {
   const key = supabaseKey!
 
   if (!url || !key) {
-    // Nunca lança em SSR: o shell estático renderiza a tela de "config faltando".
     console.error('[supabase] NUXT_PUBLIC_SUPABASE_URL / NUXT_PUBLIC_SUPABASE_KEY não configurados')
   }
 

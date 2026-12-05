@@ -3,6 +3,9 @@
  * No `date-fns` dependency — everything here is pure and testable.
  *
  * Grid convention: weeks start on **Sunday** (English calendar convention).
+ * @notes Leading days from the previous month. [near: const prevYear = month === 1 ? year - 1 : year]
+ * @notes Trailing days from the next month to complete whole weeks. [near: const nextYear = month === 12 ? year + 1 : year]
+ * @notes Shift to the Thursday of the current ISO week. [near: const dayNum = (d.getUTCDay() + 6) % 7]
  */
 
 import { DOW_SHORT, MONTHS, MONTHS_SHORT } from '~/lib/types'
@@ -60,7 +63,6 @@ export function buildMonthGrid(year: number, month: number): MonthGrid {
   const lead = firstWeekday(year, month)
   const cells: DayCell[] = []
 
-  // Leading days from the previous month.
   const prevYear = month === 1 ? year - 1 : year
   const prevMonth = month === 1 ? 12 : month - 1
   const prevTotal = daysInMonth(prevYear, prevMonth)
@@ -74,7 +76,6 @@ export function buildMonthGrid(year: number, month: number): MonthGrid {
     cells.push({ date: toIsoDay(year, month, day), day, weekday, adjacent: false })
   }
 
-  // Trailing days from the next month to complete whole weeks.
   const nextYear = month === 12 ? year + 1 : year
   const nextMonth = month === 12 ? 1 : month + 1
   let nextDay = 1
@@ -144,7 +145,6 @@ export function weekLabel(days: string[]): string {
 export function isoWeekNumber(iso: string): number {
   const { year, month, day } = parseIsoDay(iso)
   const d = new Date(Date.UTC(year, month - 1, day))
-  // Shift to the Thursday of the current ISO week.
   const dayNum = (d.getUTCDay() + 6) % 7
   d.setUTCDate(d.getUTCDate() - dayNum + 3)
   const firstThursday = new Date(Date.UTC(d.getUTCFullYear(), 0, 4))

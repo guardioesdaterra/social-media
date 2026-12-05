@@ -1,3 +1,7 @@
+/**
+ * components/CalendarMonth.vue
+ * @notes Ignore leave events fired when moving over the cell's own children. [near: if ((e.currentTarget as HTMLElement | null)?.con]
+ */
 <template>
   <section class="eg-card overflow-hidden" aria-label="Month calendar">
     <!-- Weekday headers -->
@@ -297,7 +301,6 @@ function onCellDrop(_e: DragEvent, cell: CellView) {
 }
 
 function onCellDragLeave(e: DragEvent, cell: CellView) {
-  // Ignore leave events fired when moving over the cell's own children.
   if ((e.currentTarget as HTMLElement | null)?.contains(e.relatedTarget as Node | null)) return
   if (dragOverCell.value === cell.date) dragOverCell.value = null
 }

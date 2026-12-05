@@ -1,3 +1,9 @@
+/**
+ * components/LoginScreen.vue
+ * @notes Popup mode for embedded contexts [near: const result = await signInWithPopup()]
+ * @notes Redirect mode for direct access [near: const err = await signInWithGoogle()]
+ * @notes Navigation happens via OAuth redirect. [near: }]
+ */
 <template>
   <div class="mx-auto flex max-w-md flex-col items-center py-16 text-center">
     <img
@@ -40,7 +46,6 @@
       <p v-if="status" class="mt-4 text-xs text-zinc-500" role="status">{{ status }}</p>
     </div>
 
-    
   </div>
 </template>
 
@@ -82,7 +87,6 @@ async function onSignIn() {
   
   try {
     if (isEmbedded.value) {
-      // Popup mode for embedded contexts
       const result = await signInWithPopup()
       if (result.success) {
         status.value = 'Authentication successful! Closing…'
@@ -94,13 +98,11 @@ async function onSignIn() {
         }
       }
     } else {
-      // Redirect mode for direct access
       const err = await signInWithGoogle()
       if (err) {
         status.value = ''
         loginError.value = err
       }
-      // Navigation happens via OAuth redirect.
     }
   } finally {
     busy.value = false

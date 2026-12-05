@@ -1,3 +1,7 @@
+/**
+ * components/PostEditor.vue
+ * @notes No images at all (video folder): keep the first video. [near: return { accepted: files.slice(0, 1), note: file]
+ */
 <template>
   <Transition name="modal">
     <div v-if="open" class="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label="Post editor">
@@ -288,7 +292,6 @@ function selectForFormat<T extends { name: string; kind: 'image' | 'video' }>(fi
 
   const images = files.filter(f => f.kind === 'image')
   if (images.length === 0) {
-    // No images at all (video folder): keep the first video.
     return { accepted: files.slice(0, 1), note: files.length > 1 ? `${files.length} files picked — a video post holds a single media file, so “${first.name}” was used.` : null }
   }
 
@@ -439,7 +442,6 @@ async function handleSubmit() {
   else if (props.post) { draft.video_base64 = null; draft.video_key = null }
   emit('save', draft)
 }
-
 
 /* ——— resizable form / preview divider (desktop) ——— */
 

@@ -1,3 +1,7 @@
+/**
+ * pages/site-updates.vue
+ * @notes Wayback actions [near: items.push({]
+ */
 <template>
   <AuthGate>
     <div class="flex min-h-0 flex-1 flex-col">
@@ -221,7 +225,6 @@ function onCardContext(e: MouseEvent, u: SiteUpdate) {
   }
   if (u.url) {
     items.push({ label: 'Copy URL', onSelect: () => void copyText(u.url || '', 'URL copied.') })
-    // Wayback actions
     items.push({ 
       label: 'View on Wayback', 
       hint: '↗',

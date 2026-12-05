@@ -8,6 +8,15 @@
  *   – insert commentary_tags rows
  *   – create in-app notifications
  *   – trigger the tag-notify edge function to send emails
+ * @notes ---- drawer control ---- [near: function openDrawer(target: CommentTarget) {]
+ * @notes Keep activeTarget so the user can re-open without a flicker. [near: }]
+ * @notes ---- load ---- [near: async function loadComments(target: CommentTarge]
+ * @notes Attach replies [near: const roots = (data ?? []) as Commentary[]]
+ * @notes ---- add ---- [near: async function addComment(opts: {]
+ * @notes Reload full tree for this target [near: if (activeTarget.value) await loadComments(activ]
+ * @notes ---- resolve ---- [near: async function resolveComment(id: string, resolv]
+ * @notes ---- delete ---- [near: async function deleteComment(id: string): Promis]
+ * @notes ---- realtime subscription ---- [near: let realtimeChannel: ReturnType<typeof supabase.]
  */
 import { ref, shallowRef, computed } from 'vue'
 import { edgeFunctionUrl, useSupabase } from '~/lib/supabase'
@@ -69,7 +78,6 @@ export function useComments() {
     }
   }
 
-  // ---- drawer control ----
   function openDrawer(target: CommentTarget) {
     activeTarget.value = target
     drawerOpen.value = true
@@ -78,10 +86,8 @@ export function useComments() {
 
   function closeDrawer() {
     drawerOpen.value = false
-    // Keep activeTarget so the user can re-open without a flicker.
   }
 
-  // ---- load ----
   async function loadComments(target: CommentTarget) {
     loading.value = true
     loadError.value = null
@@ -101,7 +107,6 @@ export function useComments() {
       const { data, error } = await query
       if (error) throw error
 
-      // Attach replies
       const roots = (data ?? []) as Commentary[]
       const { data: replyData } = await supabase
         .from('commentaries')
@@ -125,7 +130,6 @@ export function useComments() {
     }
   }
 
-  // ---- add ----
   async function addComment(opts: {
     body: string
     target: CommentTarget
@@ -150,7 +154,6 @@ export function useComments() {
       const data = await res.json()
       if (!res.ok || !data.ok) throw new Error(data.error ?? 'Failed to save comment')
 
-      // Reload full tree for this target
       if (activeTarget.value) await loadComments(activeTarget.value)
       return data.comment as Commentary
     } catch (err) {
@@ -161,7 +164,6 @@ export function useComments() {
     }
   }
 
-  // ---- resolve ----
   async function resolveComment(id: string, resolved: boolean): Promise<boolean> {
     saving.value = true
     try {
@@ -182,7 +184,6 @@ export function useComments() {
     }
   }
 
-  // ---- delete ----
   async function deleteComment(id: string): Promise<boolean> {
     saving.value = true
     try {
@@ -203,7 +204,6 @@ export function useComments() {
     }
   }
 
-  // ---- realtime subscription ----
   let realtimeChannel: ReturnType<typeof supabase.channel> | null = null
 
   function subscribeRealtime(target: CommentTarget) {

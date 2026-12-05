@@ -6,6 +6,7 @@
  *   - sample December 2026 editorial calendar data for testing
  *
  * Everything lives in memory; reload resets to the seed data.
+ * @notes Mirror the server: a topic in use by posts cannot be deleted (409). [near: if (action.action === 'delete_topic') {]
  */
 import type {
   CalendarPost,
@@ -307,7 +308,6 @@ export function useMockCalendar() {
   }
 
   function save(action: SaveAction): SaveResult {
-    // Mirror the server: a topic in use by posts cannot be deleted (409).
     if (action.action === 'delete_topic') {
       const used = posts.filter((p) => p.topic_key === action.key).length
       if (used > 0) {

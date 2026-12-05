@@ -1,3 +1,10 @@
+/**
+ * composables/useWayback.ts
+ * @notes Remove unwanted elements [near: const removeSelectors = ['script', 'style', 'nav]
+ * @notes Get text content [near: return doc.body.textContent?.trim() || '']
+ * @notes This is a simplified diff - could use 'diff' library for more sophisticated results [near: let i = 0, j = 0, k = 0]
+ * @notes Backtrack to find the sequence [near: const result: string[] = []]
+ */
 import { ref } from 'vue'
 import { useSupabase, edgeFunctionUrl } from '~/lib/supabase'
 import { isMock } from '~/lib/mock'
@@ -153,13 +160,11 @@ export function useWayback() {
   function extractText(html: string): string {
     const doc = new DOMParser().parseFromString(html, 'text/html')
     
-    // Remove unwanted elements
     const removeSelectors = ['script', 'style', 'nav', 'footer', 'header', 'aside', 'iframe', 'noscript']
     removeSelectors.forEach(sel => {
       doc.querySelectorAll(sel).forEach(el => el.remove())
     })
 
-    // Get text content
     return doc.body.textContent?.trim() || ''
   }
 
@@ -176,7 +181,6 @@ export function useWayback() {
     const additions: DiffChunk[] = []
     let unchanged = 0
     
-    // This is a simplified diff - could use 'diff' library for more sophisticated results
     let i = 0, j = 0, k = 0
     
     while (i < oldLines.length || j < newLines.length) {
@@ -242,7 +246,6 @@ export function useWayback() {
       }
     }
     
-    // Backtrack to find the sequence
     const result: string[] = []
     let i = m, j = n
     while (i > 0 && j > 0) {

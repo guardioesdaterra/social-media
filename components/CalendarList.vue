@@ -1,3 +1,8 @@
+/**
+ * components/CalendarList.vue
+ * @notes Slight opacity fade for the source row [near: ;(e.target as HTMLElement).style.opacity = '0.4']
+ * @notes ignore malformed drag data [near: }]
+ */
 <template>
   <section class="eg-card overflow-hidden rounded-2xl eg-card-hover" aria-label="Calendar list">
     <div class="overflow-y-auto">
@@ -193,7 +198,6 @@ function onDragStart(e: DragEvent, item: CalendarItem) {
   dragOver.value = item.id
   e.dataTransfer?.setData('application/json', JSON.stringify({ id: item.id, kind: item.kind, day: item.day }))
   e.dataTransfer!.effectAllowed = 'move'
-  // Slight opacity fade for the source row
   ;(e.target as HTMLElement).style.opacity = '0.4'
 }
 
@@ -230,7 +234,7 @@ function onDrop(e: DragEvent, targetItem: CalendarItem, targetDay: string) {
 
     emit('move-item', payload.id, payload.kind, targetDay)
   } catch {
-    // ignore malformed drag data
+    /* intentionally empty, see header @notes */
   }
 }
 </script>
