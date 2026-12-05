@@ -33,9 +33,15 @@ const current = computed(() => state.value.stack[state.value.index] ?? null)
 
 function run(command: HistoryCommand) {
   command.execute()
+  push(command)
+}
+
+/** Record an action that already happened (its undo/redo reverse and replay it). */
+function push(command: Pick<HistoryCommand, 'id' | 'label' | 'undo' | 'redo'> & { execute?: () => void }) {
+  const c = { execute: () => {}, ...command } as HistoryCommand
   // Drop anything ahead of the current pointer (classic linear history).
   state.value.stack = state.value.stack.slice(0, state.value.index + 1)
-  state.value.stack.push(command)
+  state.value.stack.push(c)
   state.value.index += 1
   if (state.value.stack.length > state.value.maxSize) {
     state.value.stack.shift()
@@ -66,6 +72,7 @@ export function useHistory() {
     canRedo,
     current,
     run,
+    push,
     undo,
     redo,
     clear: () => {
