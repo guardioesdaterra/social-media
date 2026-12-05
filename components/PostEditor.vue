@@ -116,6 +116,7 @@ import type { CalendarPost, PostFormat, PostStatus, Topic } from '~/lib/types'
 import { FORMATS, STATUSES } from '~/lib/types'
 import { formatBytes, downloadDataUrl, dataUrlToBlob, fileToDataUrl, slugify } from '~/lib/image'
 import { MAX_IMAGE_BYTES, MAX_VIDEO_BYTES, MAX_CAROUSEL_IMAGES } from '~/lib/constants'
+import { checkMp4, uploadVideo, videoReadUrl, MP4_ONLY_MESSAGE } from '~/lib/videoUpload'
 import { useToast } from '~/composables/useToast'
 import { computed, defineAsyncComponent, onScopeDispose, reactive, ref, toRef, watch } from 'vue'
 import { useModalShell } from '~/composables/useModalShell'
@@ -148,6 +149,7 @@ const props = defineProps<{ open: boolean; post: CalendarPost | null; topics: re
 const emit = defineEmits<{ save: [draft: any]; delete: [id: string]; cancel: []; 'update:open': [open: boolean] }>()
 
 const toast = useToast()
+const videoR2 = Boolean((useRuntimeConfig().public as Record<string, unknown>).videoR2)
 
 const selectedTopic = computed(() => props.topics.find(t => t.key === form.topic_key) || null)
 const previewCaption = computed(() => { const c = form.caption || 'Your caption here...'; return c.length > 80 ? c.slice(0, 80) + '...' : c })
@@ -167,7 +169,7 @@ function formatPreviewDate(day: string): string {
   return target.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
 }
 
-const form = reactive<PostForm>({ id: '', day: '', scheduled_at: null, topic_key: '', format: 'Carousel', status: 'planned', title: '', caption: '', hashtags: '', image_base64: null, video_base64: null, image_slides: [] })
+const form = reactive<PostForm>({ id: '', day: '', scheduled_at: null, topic_key: '', format: 'Carousel', status: 'planned', title: '', caption: '', hashtags: '', image_base64: null, video_base64: null, video_key: null, image_slides: [] })
 const media = reactive<MediaState>({ preview: null, kind: null, bytes: 0, name: '', origin: null, slides: [] })
 const mediaSource = ref<MediaSource>('local')
 const gdrivePickerOpen = ref(false)
@@ -211,6 +213,7 @@ function resetForm() {
   form.hashtags = post?.hashtags ?? ''
   form.image_base64 = post?.image_base64 ?? null
   form.video_base64 = post?.video_base64 ?? null
+  form.video_key = post?.video_key ?? null
   form.image_slides = []
   media.preview = null
   media.kind = null
@@ -218,7 +221,11 @@ function resetForm() {
   media.name = ''
   media.origin = null
   media.slides = []
-  if (post?.video_base64) { media.preview = videoPreviewUrl(post.video_base64); media.kind = 'video'; media.bytes = post.video_bytes ?? 0; media.name = post.video_name ?? ''; media.origin = 'gdrive' }
+  if (post?.video_key) {
+    media.kind = 'video'; media.bytes = post.video_bytes ?? 0; media.name = post.video_name ?? ''; media.origin = 'local'
+    const key = post.video_key
+    void videoReadUrl(key).then((url) => { if (form.video_key === key) media.preview = url }).catch(() => { media.name = `${media.name} (preview unavailable)` })
+  } else if (post?.video_base64) { media.preview = videoPreviewUrl(post.video_base64); media.kind = 'video'; media.bytes = post.video_bytes ?? 0; media.name = post.video_name ?? ''; media.origin = 'gdrive' }
   else if (post?.image_base64) {
     const slides = (post.image_slides?.length ? post.image_slides : [post.image_base64]).filter((s): s is string => !!s)
     form.image_slides = [...slides]
@@ -238,6 +245,7 @@ function resetForm() {
 function applyImageSlides(slides: string[], name: string, origin: 'local' | 'gdrive', bytes: number) {
   revokeVideoUrl()
   form.video_base64 = null
+  form.video_key = null
   form.image_base64 = slides[0] ?? null
   form.image_slides = [...slides]
   media.preview = slides[0] ?? null
@@ -251,6 +259,7 @@ function applyImageSlides(slides: string[], name: string, origin: 'local' | 'gdr
 /** Replaces the current media with a single video (a video post never has slides). */
 function applyVideo(base64: string, name: string, bytes: number, origin: 'local' | 'gdrive') {
   form.image_base64 = null
+  form.video_key = null
   form.video_base64 = base64
   form.image_slides = []
   media.preview = videoPreviewUrl(base64)
@@ -300,7 +309,7 @@ async function onMedia(event: Event) {
   input.value = ''
   if (picked.length === 0) return
 
-  const isVideo = (f: File) => f.type.startsWith('video/')
+  const isVideo = (f: File) => f.type.startsWith('video/') || /\.(mp4|mov|m4v|webm|mkv|avi)$/i.test(f.name)
   const isImage = (f: File) => f.type.startsWith('image/')
   if (picked.some(f => !isVideo(f) && !isImage(f))) { toast.error('Please choose an image or video file.'); return }
 
@@ -316,6 +325,9 @@ async function onMedia(event: Event) {
 
   try {
     if (first.kind === 'video') {
+      const bad = await checkMp4(first.file)
+      if (bad) { toast.error(bad); return }
+      if (videoR2) { await uploadMp4ToR2(first.file); return }
       const payload = await fileToDataUrl(first.file, { kind: 'video', maxBytes: MAX_VIDEO_BYTES })
       applyVideo(payload.base64, first.name, payload.bytes, 'local')
       return
@@ -331,10 +343,28 @@ async function onMedia(event: Event) {
   } catch (err) { toast.error(err instanceof Error ? err.message : 'Could not read the file.') }
 }
 
+/** New videos go to the private R2 bucket (mp4 only). The post keeps just the object key. */
+async function uploadMp4ToR2(file: File) {
+  media.kind = 'video'; media.preview = null; media.bytes = file.size; media.origin = 'local'; media.slides = []
+  media.name = 'Uploading… 0%'
+  try {
+    const up = await uploadVideo(file, (pct) => { media.name = `Uploading… ${pct}%` })
+    revokeVideoUrl()
+    form.image_base64 = null; form.image_slides = []; form.video_base64 = null; form.video_key = up.key
+    videoObjectUrl = URL.createObjectURL(file)
+    media.preview = videoObjectUrl; media.bytes = up.bytes; media.name = up.name
+    toast.success('Video uploaded.')
+  } catch (err) {
+    media.kind = null; media.name = ''; media.bytes = 0
+    toast.error(err instanceof Error ? err.message : 'Video upload failed.')
+  }
+}
+
 function clearMedia() {
   revokeVideoUrl()
   form.image_base64 = null
   form.video_base64 = null
+  form.video_key = null
   form.image_slides = []
   media.preview = null
   media.kind = null
@@ -369,6 +399,12 @@ function onGoogleDriveSelect(mediaFiles: Array<{ id: string; name: string; mimeT
   if (!firstFile) return
 
   if (firstFile.kind === 'video') {
+    if (firstFile.mimeType !== 'video/mp4') { toast.error(`${MP4_ONLY_MESSAGE} “${firstFile.name}” is ${firstFile.mimeType}.`); return }
+    if (videoR2) {
+      const f = new File([dataUrlToBlob(firstFile.dataUrl)], /\.mp4$/i.test(firstFile.name) ? firstFile.name : `${firstFile.name}.mp4`, { type: 'video/mp4' })
+      void checkMp4(f).then((bad) => (bad ? toast.error(bad) : uploadMp4ToR2(f)))
+      return
+    }
     applyVideo(firstFile.dataUrl, firstFile.name, firstFile.size, 'gdrive')
   } else {
     applyImageSlides(
@@ -398,8 +434,9 @@ async function handleSubmit() {
   else if (props.post) draft.image_base64 = null
   if (form.image_slides.length > 1) draft.image_slides = [...form.image_slides]
   else if (props.post) draft.image_slides = null
-  if (form.video_base64) { draft.video_base64 = form.video_base64; draft.video_name = media.name || 'upload'; draft.video_bytes = media.kind === 'video' ? media.bytes : null }
-  else if (props.post) draft.video_base64 = null
+  if (form.video_key) { draft.video_key = form.video_key; draft.video_name = media.name || 'upload.mp4'; draft.video_bytes = media.bytes; draft.video_base64 = null }
+  else if (form.video_base64) { draft.video_base64 = form.video_base64; draft.video_name = media.name || 'upload'; draft.video_bytes = media.kind === 'video' ? media.bytes : null; if (props.post) draft.video_key = null }
+  else if (props.post) { draft.video_base64 = null; draft.video_key = null }
   emit('save', draft)
 }
 
