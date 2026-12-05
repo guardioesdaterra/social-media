@@ -37,6 +37,10 @@
               </p>
             </div>
           </div>
+          <div class="ml-auto flex items-center gap-1">
+            <button type="button" class="rounded border border-[var(--eg-border)] px-2 py-1 text-[11px] text-zinc-300 transition hover:text-white disabled:opacity-30" :disabled="!canUndo" :title="undoLabel ? `Undo: ${undoLabel}` : 'Nothing to undo'" @click="emit('undo')">↶ Undo <span class="text-zinc-500">Ctrl+Z</span></button>
+            <button type="button" class="rounded border border-[var(--eg-border)] px-2 py-1 text-[11px] text-zinc-300 transition hover:text-white disabled:opacity-30" :disabled="!canRedo" @click="emit('redo')">↷ Redo <span class="text-zinc-500">Ctrl+Y</span></button>
+          </div>
           <button
             type="button"
             class="eg-icon-btn shrink-0 text-zinc-400 hover:text-white"
@@ -97,7 +101,7 @@
         <!-- Footer -->
         <div class="border-t border-[var(--eg-border)] px-5 py-3 shrink-0 bg-black/40 backdrop-blur-sm">
           <p class="text-[10px] text-zinc-600 text-center">
-            Every post, topic, newsletter and site update edit is recorded here, across all open tabs.
+            Every post, topic, newsletter and site update edit is recorded here, across all open tabs. Ctrl+Z / Ctrl+Y undo and redo only your own changes.
           </p>
         </div>
       </div>
@@ -114,9 +118,14 @@ import { dayLabel } from '~/lib/calendar'
 
 const props = defineProps<{
   open?: boolean
+  canUndo?: boolean
+  canRedo?: boolean
+  undoLabel?: string
 }>()
 
 const emit = defineEmits<{
+  undo: []
+  redo: []
   close: []
 }>()
 

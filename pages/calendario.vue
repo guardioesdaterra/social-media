@@ -349,7 +349,7 @@
       />
 
       <!-- Edit history panel -->
-      <HistoryPanel :open="historyOpen" @close="historyOpen = false" />
+      <HistoryPanel :open="historyOpen" :can-undo="!!history.canUndo.value" :can-redo="!!history.canRedo.value" :undo-label="history.current.value?.label ?? ''" @undo="history.undo" @redo="history.redo" @close="historyOpen = false" />
     </div>
   </AuthGate>
 </template>
@@ -717,7 +717,89 @@ function recordEdition(input: {
     ...input,
     at: Date.now(),
   })
+  pushUndo(input)
 }
+
+/**
+ * Undo / redo for your own edits (Ctrl+Z / Ctrl+Y). The stack lives in this tab,
+ * so it only ever holds what YOU did; other people's edits are never touched.
+ * Every edition carries before/after, so each one can be reversed by writing the
+ * other side back. Failed writes never reach here (recordEdition runs on success).
+ */
+let replaying = false
+function dayOf(kind: EditionKind, row: any): string | null {
+  if (!row) return null
+  if (kind === 'post') return row.day ?? null
+  const v = kind === 'newsletter' ? row.scheduled_at : row.published_at
+  return v ? String(v).slice(0, 10) : null
+}
+/** When a deleted item is restored the server may hand back a new id; later undo/redo steps follow it. */
+const idRemap = new Map<string, string>()
+const live = (id: string) => idRemap.get(id) ?? id
+function remember(oldId: string, row: any) {
+  const nid = row?.id
+  if (nid && nid !== live(oldId)) idRemap.set(oldId, nid)
+}
+async function applyState(kind: EditionKind, id: string, state: any, current: any, moved = false) {
+  void current
+  const rid = live(id)
+  if (moved) {
+    const day = dayOf(kind, state)
+    if (day) {
+      await calendar.moveItem(rid, kind as CalendarItemKind, day)
+      if (kind === 'newsletter') await newsletters.load(true)
+      else if (kind === 'site_update') await siteUpdates.load(true)
+    }
+    return
+  }
+  if (kind === 'post') {
+    if (state) remember(id, (await calendar.save({ action: 'upsert_post', post: { ...state, id: rid } as PostDraft })).post)
+    else await calendar.deletePost(rid)
+  } else if (kind === 'topic') {
+    if (id === 'topics') await calendar.save({ action: 'reorder_topics', items: state })
+    else if (state) await calendar.save({ action: 'upsert_topic', topic: state })
+    else await calendar.save({ action: 'delete_topic', key: id })
+  } else if (kind === 'newsletter') {
+    if (state) remember(id, (await saveNewsletterStore({ action: 'upsert_newsletter', newsletter: { ...state, id: rid } }))?.newsletter)
+    else await deleteNewsletterStore(rid)
+    await newsletters.load(true)
+  } else if (kind === 'site_update') {
+    if (state) remember(id, (await saveSiteUpdateStore({ action: 'upsert_site_update', site_update: { ...state, id: rid } }))?.site_update)
+    else await deleteSiteUpdateStore(rid)
+    await siteUpdates.load(true)
+  }
+}
+function pushUndo(input: { action: EditionAction, kind: EditionKind, itemId: string, title: string, before: unknown, after: unknown }) {
+  if (replaying || input.kind === 'setting') return
+  const { kind, itemId: id, before, after } = input
+  const label = `${input.action} ${kind.replace('_', ' ')} "${input.title}"`
+  const run = (state: unknown, other: unknown) => async () => {
+    replaying = true
+    try { await applyState(kind, id, state, other, input.action === 'moved'); toast.info(`${state === before ? 'Undid' : 'Redid'}: ${label}`) }
+    catch (err: any) { toast.error(err?.message || 'Could not undo/redo that change.') }
+    finally { replaying = false }
+  }
+  history.push({
+    id: `${id}_${Date.now()}`,
+    label,
+    undo: run(before, after),
+    redo: run(after, before),
+  })
+}
+
+function isTypingTarget(t: EventTarget | null): boolean {
+  const el = t as HTMLElement | null
+  if (!el || !el.tagName) return false
+  return el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName) || !!el.closest?.('.cm-editor')
+}
+function onUndoKey(e: KeyboardEvent) {
+  if (!isManager.value || !(e.ctrlKey || e.metaKey) || e.altKey || isTypingTarget(e.target)) return
+  const k = e.key.toLowerCase()
+  if (k === 'z' && !e.shiftKey) { if (history.canUndo.value) { e.preventDefault(); history.undo() } }
+  else if (k === 'y' || (k === 'z' && e.shiftKey)) { if (history.canRedo.value) { e.preventDefault(); history.redo() } }
+}
+onMounted(() => window.addEventListener('keydown', onUndoKey))
+onBeforeUnmount(() => window.removeEventListener('keydown', onUndoKey))
 
 function closeSheet() {
   showSheet.value = false
@@ -958,26 +1040,18 @@ async function deleteSiteUpdate(id: string) {
  *  so a failed server write never enters the undo stack. */
 async function approvePost(post: CalendarPost) {
   if (post.status === 'approved') return
-  const prev = post.status
   const next = 'approved' as const
   const draft = { ...post, status: next } as PostDraft
   try {
     await calendar.save({ action: 'upsert_post', post: draft })
-    history.run({
-      id: `approve_${post.id}`,
-      label: `Approve "${post.title || post.id}"`,
-      execute: () => void calendar.save({ action: 'upsert_post', post: draft }),
-      undo: () => void calendar.save({ action: 'upsert_post', post: { ...post, status: prev } as PostDraft }),
-      redo: () => void calendar.save({ action: 'upsert_post', post: draft }),
-    })
     recordEdition({
       action: 'approved',
       kind: 'post',
       itemId: post.id,
       title: post.title || post.id,
       day: post.day,
-      before: { status: prev },
-      after: { status: next },
+      before: post,
+      after: draft,
     })
     toast.success(`Approved "${post.title || post.id}".`)
   } catch (err: any) {
@@ -987,26 +1061,18 @@ async function approvePost(post: CalendarPost) {
 
 async function declinePost(post: CalendarPost) {
   if (post.status === 'planned') return
-  const prev = post.status
   const next = 'planned' as const
   const draft = { ...post, status: next } as PostDraft
   try {
     await calendar.save({ action: 'upsert_post', post: draft })
-    history.run({
-      id: `decline_${post.id}`,
-      label: `Return to planned "${post.title || post.id}"`,
-      execute: () => void calendar.save({ action: 'upsert_post', post: draft }),
-      undo: () => void calendar.save({ action: 'upsert_post', post: { ...post, status: prev } as PostDraft }),
-      redo: () => void calendar.save({ action: 'upsert_post', post: draft }),
-    })
     recordEdition({
       action: 'declined',
       kind: 'post',
       itemId: post.id,
       title: post.title || post.id,
       day: post.day,
-      before: { status: prev },
-      after: { status: next },
+      before: post,
+      after: draft,
     })
     toast.info(`Returned "${post.title || post.id}" to planned.`)
   } catch (err: any) {

@@ -20,10 +20,17 @@
     <Transition name="notes">
       <aside
         v-if="open"
-        class="fixed left-0 top-0 z-[185] flex h-full w-[min(94vw,30rem)] flex-col border-r border-[var(--eg-border)] bg-[var(--eg-panel)]/98 shadow-2xl backdrop-blur-xl"
+        class="notes-aside fixed left-0 top-0 z-[185] flex flex-col border-r border-[var(--eg-border)] bg-[var(--eg-panel)]/98 shadow-2xl backdrop-blur-xl"
+        :class="resizing ? 'select-none' : ''"
+        :style="asideStyle"
         role="complementary"
         aria-label="Notes"
+        @keydown.capture="onPanelKey"
       >
+        <!-- Drag the right edge (width), the bottom edge (height) or the corner (both). Double click resets. -->
+        <div class="notes-resize notes-resize-e" role="separator" aria-orientation="vertical" aria-label="Resize notes width" title="Drag to resize" @pointerdown="startResize($event, 'e')" @dblclick="resetSize" />
+        <div class="notes-resize notes-resize-s" role="separator" aria-orientation="horizontal" aria-label="Resize notes height" title="Drag to resize" @pointerdown="startResize($event, 's')" @dblclick="resetSize" />
+        <div class="notes-resize notes-resize-se" aria-label="Resize notes" title="Drag to resize" @pointerdown="startResize($event, 'se')" @dblclick="resetSize" />
         <header class="flex shrink-0 items-center gap-2 border-b border-[var(--eg-border)] px-3 py-2.5">
           <h2 class="text-sm font-semibold text-white">Notes</h2>
           <div class="ml-2 flex rounded-md border border-[var(--eg-border)] text-[11px]" role="group" aria-label="Notes mode">
@@ -78,7 +85,11 @@
               </div>
             </div>
           </div>
-          <button type="button" class="rounded p-1 text-zinc-400 transition hover:text-white" :class="'ml-auto'" aria-label="Close notes" @click="open = false">
+          <div class="ml-auto flex items-center gap-0.5">
+            <button type="button" class="rounded px-1.5 py-1 text-[13px] text-zinc-400 transition hover:text-white disabled:opacity-30" :disabled="!undoState.canUndo" aria-label="Undo (Ctrl+Z)" title="Undo (Ctrl+Z). Only your own changes." @click="undo">↶</button>
+            <button type="button" class="rounded px-1.5 py-1 text-[13px] text-zinc-400 transition hover:text-white disabled:opacity-30" :disabled="!undoState.canRedo" aria-label="Redo (Ctrl+Y)" title="Redo (Ctrl+Y)" @click="redo">↷</button>
+          </div>
+          <button type="button" class="rounded p-1 text-zinc-400 transition hover:text-white" aria-label="Close notes" @click="open = false">
             <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
               <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
             </svg>
@@ -86,9 +97,14 @@
         </header>
 
         <div v-if="confirmDelete" class="flex shrink-0 items-center gap-2 border-b border-red-500/30 bg-red-500/10 px-3 py-2 text-[12px] text-red-100" role="alertdialog" aria-label="Confirm delete">
-          <span class="min-w-0 flex-1 truncate">Delete "{{ titleOf(confirmDelete) }}" for everyone?</span>
+          <span class="min-w-0 flex-1 truncate">Move "{{ titleOf(confirmDelete) }}" to Deleted notes?</span>
           <button type="button" class="rounded px-2 py-1 text-zinc-300 hover:text-white" @click="confirmDelete = null">Cancel</button>
           <button type="button" class="rounded bg-red-500 px-2.5 py-1 font-semibold text-white hover:bg-red-400" @click="removeNote">Delete</button>
+        </div>
+        <div v-if="confirmPurge" class="flex shrink-0 items-center gap-2 border-b border-red-500/30 bg-red-500/10 px-3 py-2 text-[12px] text-red-100" role="alertdialog" aria-label="Confirm permanent delete">
+          <span class="min-w-0 flex-1 truncate">Permanently delete "{{ titleOf(confirmPurge) }}" for everyone? This cannot be undone.</span>
+          <button type="button" class="rounded px-2 py-1 text-zinc-300 hover:text-white" @click="confirmPurge = null">Cancel</button>
+          <button type="button" class="rounded bg-red-500 px-2.5 py-1 font-semibold text-white hover:bg-red-400" @click="purge">Delete forever</button>
         </div>
 
         <nav class="flex shrink-0 items-center gap-1 overflow-x-auto border-b border-[var(--eg-border)] px-2 py-1.5" aria-label="Notes list">
@@ -111,6 +127,15 @@
             <button type="button" class="min-w-0 truncate py-1 pl-1 pr-2 text-[11px]" @click="activeId = n.id">{{ titleOf(n.id) }}</button>
           </div>
           <button type="button" class="shrink-0 rounded px-2 py-1 text-[11px] text-[var(--eg-accent)] hover:text-white" @click="addNote">+ New</button>
+          <button
+            type="button"
+            class="ml-auto shrink-0 rounded px-2 py-1 text-[11px] transition"
+            :class="showDeleted ? 'bg-[var(--eg-accent-soft)] text-white' : 'text-zinc-400 hover:text-white'"
+            :aria-pressed="showDeleted"
+            @click="showDeleted = !showDeleted"
+          >
+            Deleted ({{ deletedNotes.length }})
+          </button>
         </nav>
 
         <div v-if="here.length" class="flex shrink-0 flex-wrap items-center gap-1.5 border-b border-[var(--eg-border)] px-3 py-1.5 text-[10px]" aria-label="People in notes">
@@ -127,13 +152,26 @@
           </span>
         </div>
 
-        <div class="min-h-0 flex-1" :class="mode === 'split' ? 'flex flex-col' : 'flex'">
+        <!-- Deleted notes: restore or delete forever. -->
+        <section v-if="showDeleted" class="min-h-0 flex-1 overflow-y-auto p-3" aria-label="Deleted notes">
+          <p v-if="!deletedNotes.length" class="py-8 text-center text-xs text-zinc-600">No deleted notes.</p>
+          <div v-for="n in deletedNotes" :key="n.id" class="eg-card mb-2 flex items-center gap-2 rounded-lg border border-[var(--eg-border)] p-2.5">
+            <div class="min-w-0 flex-1">
+              <p class="truncate text-sm font-semibold text-white">{{ titleOf(n.id) }}</p>
+              <p class="truncate text-[10px] text-zinc-500">Deleted {{ timeAgo(n.deletedAt ?? 0) }}{{ n.deletedBy ? ` by ${n.deletedBy}` : '' }}</p>
+            </div>
+            <button type="button" class="rounded border border-[var(--eg-border)] px-2 py-1 text-[11px] text-zinc-200 hover:text-white" @click="restore(n.id)">Restore</button>
+            <button type="button" class="rounded px-2 py-1 text-[11px] text-red-300 hover:bg-red-500/10 hover:text-red-200" @click="confirmPurge = n.id">Delete forever</button>
+          </div>
+        </section>
+
+        <div v-else class="min-h-0 flex-1" :class="mode === 'split' ? 'flex flex-col' : 'flex'">
           <!-- Read only (default on open). Hover shows the pen that enters Live mode. -->
           <div v-if="mode === 'readonly'" class="group relative min-h-0 w-full flex-1 overflow-y-auto">
             <button
               type="button"
               class="notes-pen absolute right-3 top-3 z-10 flex h-8 w-8 items-center justify-center rounded-full border border-[var(--eg-border)] bg-[var(--eg-panel)] text-zinc-300 opacity-0 shadow-lg transition hover:text-white focus-visible:opacity-100 group-hover:opacity-100"
-              aria-label="Edit note (Live mode)"
+              aria-label="Edit note"
               title="Edit"
               @click="setMode('live')"
             >
@@ -180,22 +218,24 @@
 </template>
 
 <script setup lang="ts">
-import { computed, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
+import { useLocalStorage } from '@vueuse/core'
+import { manager } from '~/composables/useSupabaseAuth'
 import { renderMarkdown } from '~/lib/markdown'
 import { useNotes } from '~/composables/useNotes'
 import { useNoteCursors, type NotesMode } from '~/composables/useNoteCursors'
-import { AVATAR_COLORS } from '~/lib/colors'
+import { AVATAR_COLORS, timeAgo } from '~/lib/colors'
 import { parseBlocks } from '~/lib/noteBlocks'
 
 const mainModes: { id: NotesMode, label: string }[] = [
   { id: 'readonly', label: 'Read' },
-  { id: 'live', label: 'Live' },
+  { id: 'live', label: 'Edit' },
 ]
 const moreModes: { id: NotesMode, label: string, hint: string }[] = [
   { id: 'edit', label: 'Raw markdown', hint: 'Unrendered text, edit only' },
   { id: 'split', label: 'Split', hint: 'Raw text and rendered side by side' },
 ]
-const MODE_LABEL: Record<NotesMode, string> = { readonly: 'reading', live: 'live', edit: 'raw', split: 'split' }
+const MODE_LABEL: Record<NotesMode, string> = { readonly: 'reading', live: 'editing', edit: 'raw', split: 'split' }
 const open = ref(false)
 const menuOpen = ref(false)
 const confirmDelete = ref<string | null>(null)
@@ -204,7 +244,65 @@ const mode = ref<NotesMode>('readonly')
 const { peers, join, leave, report, myColor, setMyColor } = useNoteCursors()
 const caret = ref<{ s: number, e: number } | null>(null)
 
-const { notes, activeId, live, ready, noteText, addNote: addSharedNote, removeNote: removeSharedNote } = useNotes()
+const { notes, deletedNotes, activeId, live, ready, noteText, addNote: addSharedNote, removeNote: removeSharedNote, restoreNote, purgeNote, undoState, undo, redo } = useNotes()
+const showDeleted = ref(false)
+const confirmPurge = ref<string | null>(null)
+
+// ---- resizable window (drag the edges). Size is kept in this browser. ----
+const DEFAULT_W = 480
+const MIN_W = 280
+const MIN_H = 260
+const size = useLocalStorage<{ w: number, h: number | null }>('eg-notes-size', { w: DEFAULT_W, h: null })
+const resizing = ref(false)
+const asideStyle = computed(() => ({
+  width: `min(96vw, ${Math.max(MIN_W, size.value.w)}px)`,
+  height: size.value.h ? `min(100vh, ${Math.max(MIN_H, size.value.h)}px)` : '100%',
+}))
+function startResize(ev: PointerEvent, edge: 'e' | 's' | 'se') {
+  const el = (ev.currentTarget as HTMLElement).parentElement
+  if (!el) return
+  ev.preventDefault()
+  const target = ev.currentTarget as HTMLElement
+  target.setPointerCapture(ev.pointerId)
+  const sx = ev.clientX
+  const sy = ev.clientY
+  const w0 = el.getBoundingClientRect().width
+  const h0 = el.getBoundingClientRect().height
+  resizing.value = true
+  const move = (e: PointerEvent) => {
+    const w = edge === 's' ? size.value.w : Math.min(window.innerWidth * 0.96, Math.max(MIN_W, w0 + e.clientX - sx))
+    const h = edge === 'e' ? size.value.h : Math.min(window.innerHeight, Math.max(MIN_H, h0 + e.clientY - sy))
+    size.value = { w: Math.round(w), h: h == null ? null : Math.round(h) }
+  }
+  const up = () => {
+    resizing.value = false
+    target.removeEventListener('pointermove', move)
+    target.removeEventListener('pointerup', up)
+    target.removeEventListener('pointercancel', up)
+  }
+  target.addEventListener('pointermove', move)
+  target.addEventListener('pointerup', up)
+  target.addEventListener('pointercancel', up)
+}
+function resetSize() { size.value = { w: DEFAULT_W, h: null } }
+
+// ---- Ctrl+Z / Ctrl+Y: your own changes in the shared notes only ----
+function onPanelKey(e: KeyboardEvent) {
+  if (!(e.ctrlKey || e.metaKey) || e.altKey) return
+  const k = e.key.toLowerCase()
+  const isUndo = k === 'z' && !e.shiftKey
+  const isRedo = k === 'y' || (k === 'z' && e.shiftKey)
+  if (!isUndo && !isRedo) return
+  e.preventDefault()
+  e.stopPropagation()
+  if (isUndo) undo(); else redo()
+}
+function restore(id: string) { restoreNote(id); showDeleted.value = false }
+function purge() {
+  if (!confirmPurge.value) return
+  purgeNote(confirmPurge.value)
+  confirmPurge.value = null
+}
 
 const active = computed(() => notes.value.find((n) => n.id === activeId.value) ?? notes.value[0])
 watch(notes, (list) => {
@@ -255,12 +353,18 @@ function addNote() {
 }
 function removeNote() {
   if (!confirmDelete.value) return
-  removeSharedNote(confirmDelete.value)
+  removeSharedNote(confirmDelete.value, manager.value?.name || manager.value?.email || '')
   confirmDelete.value = null
 }
 </script>
 
 <style scoped>
+.notes-aside { max-height: 100vh; }
+.notes-resize { position: absolute; z-index: 5; touch-action: none; }
+.notes-resize-e { top: 0; bottom: 0; right: -4px; width: 9px; cursor: ew-resize; }
+.notes-resize-s { left: 0; right: 0; bottom: -4px; height: 9px; cursor: ns-resize; }
+.notes-resize-se { right: -5px; bottom: -5px; width: 14px; height: 14px; cursor: nwse-resize; z-index: 6; }
+.notes-resize:hover, .notes-resize:active { background: var(--eg-accent); opacity: .55; }
 .live-read { border-radius: 6px; padding: 1px 6px; margin: 0 -6px; }
 .read-mark { position: absolute; left: -2px; top: 0; bottom: 0; width: 3px; background: var(--c); border-radius: 2px; }
 .read-mark b { position: absolute; left: 6px; top: -2px; background: var(--c); color: #000; font: 600 9px/1 system-ui, sans-serif; padding: 2px 4px; border-radius: 3px; white-space: nowrap; }

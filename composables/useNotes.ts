@@ -17,19 +17,24 @@ import { useSupabaseAuth } from '~/composables/useSupabaseAuth'
 export interface SharedNote {
   id: string
   createdAt: number
+  /** set when the note sits in "Deleted notes" (soft delete); null when active */
+  deletedAt: number | null
+  deletedBy: string
 }
 
 const DOC_NAME = 'notes:main'
 const TABLE = 'eg_notes'
 const SAVE_DEBOUNCE_MS = 1500
 
-const notes = ref<SharedNote[]>([])
+const allNotes = ref<SharedNote[]>([])
 const activeId = useLocalStorage('eg-notes-active', '')
 const ready = ref(false)
 const live = ref(false)
 
 let doc: Y.Doc | null = null
 let yarr: Y.Array<Y.Map<unknown>> | null = null
+let undoManager: Y.UndoManager | null = null
+const undoState = ref({ canUndo: false, canRedo: false })
 let saveTimer: ReturnType<typeof setTimeout> | null = null
 
 // localStorage mirror so the panel works before connect / offline
@@ -41,9 +46,11 @@ const applying = new Set<string>()
 function readArray() {
   if (!yarr) return
   const seen = new Set<string>()
-  notes.value = yarr.toArray().map((m) => ({
+  allNotes.value = yarr.toArray().map((m) => ({
     id: String(m.get('id') ?? ''),
     createdAt: Number(m.get('createdAt') ?? 0),
+    deletedAt: m.get('deletedAt') ? Number(m.get('deletedAt')) : null,
+    deletedBy: String(m.get('deletedBy') ?? ''),
   })).filter((n) => {
     if (!n.id || seen.has(n.id)) return false // dedupe concurrent seeds
     seen.add(n.id)
@@ -89,6 +96,7 @@ function init() {
       const stored = data?.data as number[] | null | undefined
       if (doc && stored?.length) Y.applyUpdate(doc, Uint8Array.from(stored), 'remote')
       seedFromCache()
+      undoManager?.clear() // the seeding itself must never be undoable
       ready.value = true
       // Share our full state so every connected peer converges.
       channel.send({ type: 'broadcast', event: 'update', payload: { o: myId, u: Array.from(Y.encodeStateAsUpdate(doc!)) } })
@@ -101,12 +109,22 @@ function init() {
     scheduleSave()
   })
 
-  yarr.observe(readArray)
+  yarr.observeDeep(() => readArray())
+  // Per-user undo: the manager only tracks local transactions (origin null).
+  // Remote updates are applied with origin 'remote' and are never undone by you.
+  // `deep` on the array also covers each note's text and its deleted flag.
+  undoManager = new Y.UndoManager(yarr, { captureTimeout: 600 })
+  const syncUndo = () => {
+    undoState.value = { canUndo: !!undoManager && undoManager.undoStack.length > 0, canRedo: !!undoManager && undoManager.redoStack.length > 0 }
+  }
+  undoManager.on('stack-item-added', syncUndo)
+  undoManager.on('stack-item-popped', syncUndo)
+  undoManager.on('stack-cleared', syncUndo)
   readArray()
   // Never seed before the shared snapshot is loaded (each new session used to
   // append its own default note). Offline fallback only if realtime never connects.
   setTimeout(() => {
-    if (!live.value && doc) { seedFromCache(); ready.value = true }
+    if (!live.value && doc) { seedFromCache(); undoManager?.clear(); ready.value = true }
   }, 5000)
 }
 
@@ -202,12 +220,25 @@ export function useNotes() {
     return id
   }
 
-  function removeNote(id: string) {
+  /** Soft delete: the note moves to "Deleted notes" for everyone and can be restored. */
+  function removeNote(id: string, by = '') {
+    const m = findMap(id)
+    if (!doc || !m) return
+    doc.transact(() => { m.set('deletedAt', Date.now()); m.set('deletedBy', by) })
+  }
+
+  function restoreNote(id: string) {
+    const m = findMap(id)
+    if (!doc || !m) return
+    doc.transact(() => { m.delete('deletedAt'); m.delete('deletedBy') })
+    activeId.value = id
+  }
+
+  /** Permanent delete from the shared document (cannot be undone by anyone). */
+  function purgeNote(id: string) {
     if (doc && yarr) {
       const idx = yarr.toArray().findIndex((m) => m.get('id') === id)
-      // Removes the note from the shared doc only; the eg_notes row keeps its
-      // merged history (no destructive deletes, per project rule).
-      if (idx >= 0) doc.transact(() => { yarr!.delete(idx, 1) })
+      if (idx >= 0) doc.transact(() => { yarr!.delete(idx, 1) }, 'purge')
     }
     const cache = { ...localCache.value }
     // eslint-disable-next-line @typescript-eslint/no-dynamic-delete
@@ -216,8 +247,17 @@ export function useNotes() {
     textRefs.delete(id)
   }
 
+  function undo() { undoManager?.undo() }
+  function redo() { undoManager?.redo() }
+
   return {
-    notes: computed(() => notes.value),
+    notes: computed(() => allNotes.value.filter((n) => !n.deletedAt)),
+    deletedNotes: computed(() => allNotes.value.filter((n) => n.deletedAt).sort((a, b) => (b.deletedAt ?? 0) - (a.deletedAt ?? 0))),
+    undoState: computed(() => undoState.value),
+    undo,
+    redo,
+    restoreNote,
+    purgeNote,
     activeId,
     live,
     ready: computed(() => ready.value),
