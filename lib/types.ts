@@ -69,6 +69,8 @@ export interface CalendarPost {
   video_mime: string | null
   video_name: string | null
   video_bytes: number | null
+  /** Object key of an mp4 in the private R2 bucket (replaces video_base64 for new uploads). */
+  video_key?: string | null
   /** Order inside `day`. */
   sort_order: number
   created_at?: string
@@ -154,6 +156,7 @@ export interface PostDraft {
   video_mime?: string | null
   video_name?: string | null
   video_bytes?: number | null
+  video_key?: string | null
   sort_order?: number
 }
 
