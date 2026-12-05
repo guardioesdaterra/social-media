@@ -78,12 +78,28 @@
               </div>
             </div>
           </div>
-          <button type="button" class="ml-auto rounded p-1 text-zinc-400 transition hover:text-white" aria-label="Close notes" @click="open = false">
+          <button
+            v-if="active"
+            type="button"
+            class="ml-auto flex items-center gap-1 rounded border border-red-500/40 px-2 py-1 text-[11px] text-red-300 transition hover:bg-red-500/15 hover:text-red-200"
+            aria-label="Delete note"
+            @click="confirmDelete = true"
+          >
+            <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 002 2h6a2 2 0 002-2l1-12M9 7V4h6v3" /></svg>
+            Delete
+          </button>
+          <button type="button" class="rounded p-1 text-zinc-400 transition hover:text-white" :class="active ? '' : 'ml-auto'" aria-label="Close notes" @click="open = false">
             <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
               <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
             </svg>
           </button>
         </header>
+
+        <div v-if="confirmDelete && active" class="flex shrink-0 items-center gap-2 border-b border-red-500/30 bg-red-500/10 px-3 py-2 text-[12px] text-red-100" role="alertdialog" aria-label="Confirm delete">
+          <span class="min-w-0 flex-1 truncate">Delete "{{ titleOf(active.id) }}" for everyone?</span>
+          <button type="button" class="rounded px-2 py-1 text-zinc-300 hover:text-white" @click="confirmDelete = false">Cancel</button>
+          <button type="button" class="rounded bg-red-500 px-2.5 py-1 font-semibold text-white hover:bg-red-400" @click="removeNote">Delete</button>
+        </div>
 
         <nav class="flex shrink-0 items-center gap-1 overflow-x-auto border-b border-[var(--eg-border)] px-2 py-1.5" aria-label="Notes list">
           <button
@@ -159,7 +175,6 @@
         <footer class="flex shrink-0 items-center justify-between border-t border-[var(--eg-border)] px-3 py-1.5 text-[10px] text-zinc-500">
           <span v-if="live">Shared live with everyone connected</span>
           <span v-else>Local copy, syncs when connected</span>
-          <button type="button" class="text-zinc-500 transition hover:text-red-400" @click="removeNote">Delete note</button>
         </footer>
       </aside>
     </Transition>
@@ -185,6 +200,7 @@ const moreModes: { id: NotesMode, label: string, hint: string }[] = [
 const MODE_LABEL: Record<NotesMode, string> = { readonly: 'reading', live: 'live', edit: 'raw', split: 'split' }
 const open = ref(false)
 const menuOpen = ref(false)
+const confirmDelete = ref(false)
 // Always starts read only when the page loads. Nothing is stored: opening Notes never lands in edit mode.
 const mode = ref<NotesMode>('readonly')
 const { peers, join, leave, report, myColor, setMyColor } = useNoteCursors()
@@ -223,7 +239,7 @@ watch(open, (o) => {
   if (o) { join(); report({ mode: mode.value, note: activeId.value, o: null, e: null }) }
   else { leave() }
 })
-watch(activeId, (id) => { caret.value = null; if (open.value) report({ note: id, o: null, e: null }) })
+watch(activeId, (id) => { caret.value = null; confirmDelete.value = false; if (open.value) report({ note: id, o: null, e: null }) })
 
 const draft = computed<string>({
   get: () => activeText.value,
@@ -240,8 +256,9 @@ function addNote() {
   if (mode.value === 'readonly') setMode('live')
 }
 function removeNote() {
-  if (!active.value || !window.confirm('Delete this note for everyone?')) return
+  if (!active.value) return
   removeSharedNote(active.value.id)
+  confirmDelete.value = false
 }
 </script>
 
