@@ -79,7 +79,7 @@ export function useCalendar() {
   const stats = computed(() => {
     const total = posts.value.length
     const withImage = posts.value.filter((p) => p.image_base64).length
-    const withVideo = posts.value.filter((p) => p.video_base64).length
+    const withVideo = posts.value.filter((p) => p.video_base64 || p.video_key).length
     const days = new Set(posts.value.map((p) => p.day)).size
     const byFormat: Record<string, number> = {}
     const byTopic: Record<string, number> = {}

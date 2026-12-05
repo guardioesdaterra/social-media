@@ -57,6 +57,7 @@ jobs:
           NUXT_APP_BASE_URL: /social-media/
           NUXT_PUBLIC_SUPABASE_URL: ${{ secrets.NUXT_PUBLIC_SUPABASE_URL }}
           NUXT_PUBLIC_SUPABASE_KEY: ${{ secrets.NUXT_PUBLIC_SUPABASE_KEY }}
+          NUXT_PUBLIC_VIDEO_R2: "1"
 
       - name: 📤 Upload master site artifact
         uses: actions/upload-artifact@v6
@@ -97,6 +98,7 @@ jobs:
           NUXT_APP_BASE_URL: /social-media/dev/
           NUXT_PUBLIC_SUPABASE_URL: ${{ secrets.NUXT_PUBLIC_SUPABASE_URL }}
           NUXT_PUBLIC_SUPABASE_KEY: ${{ secrets.NUXT_PUBLIC_SUPABASE_KEY }}
+          NUXT_PUBLIC_VIDEO_R2: "1"
 
       - name: ✅ Verify dev build is rooted at /social-media/dev/
         run: |
