@@ -1,3 +1,13 @@
+/**
+ * composables/useSupabaseAuth.ts
+ * @notes Re-verifying a session that already passed the gate must NOT flip the UI back to the loading shell: AuthGate unmounts the whole calendar app for `checking`, which throws away the selected day/view on every background auth event (token refresh, storage sync, tab restore…). [near: const wasManager = phase.value === 'manager']
+ * @notes Transient failure of an already-granted session: keep the app alive rather than kicking a manager out to the "access restricted" screen. [near: if (wasManager) {]
+ * @notes Same principle as above: a network blip must not tear down a live app. [near: if (wasManager) {]
+ * @notes Token refreshes keep the same identity: no need to hit the gate again. [near: if (event === 'TOKEN_REFRESHED' && phase.value =]
+ * @notes Never await Supabase calls inside this callback (deadlock risk) — defer. [near: setTimeout(() => void evaluateGate(), 0)]
+ * @notes We request the gmail.send scope so the app can send tag-notification emails through the signed-in manager's own @earthguardians.org Gmail account via the Gmail REST API (using provider_token). `access_type: 'offline'` + `prompt: 'consent'` are required to receive a refresh_token so we can re-authorise after the 1-hour provider_token expiry. Also request drive.readonly for Google Drive file picker integration. [near: const redirectTo = options.redirectTo ?? callbac]
+ * @notes `detectSessionInUrl` may already have exchanged the one-time code when the client was created; a second exchange would fail with "code verifier not found". Reuse the session if it exists. [near: let current = (await supabase.auth.getSession())]
+ */
 import type { Session } from '@supabase/supabase-js'
 import type { ManagerUser } from '~/lib/types'
 import { MANAGER_DOMAIN } from '~/lib/constants'
@@ -30,10 +40,6 @@ export function useSupabaseAuth() {
   const appBase = cfg.app.baseURL || import.meta.env.BASE_URL || '/'
 
   async function evaluateGate(): Promise<void> {
-    // Re-verifying a session that already passed the gate must NOT flip the UI
-    // back to the loading shell: AuthGate unmounts the whole calendar app for
-    // `checking`, which throws away the selected day/view on every background
-    // auth event (token refresh, storage sync, tab restore…).
     const wasManager = phase.value === 'manager'
     if (!wasManager) phase.value = 'checking'
     authError.value = null
@@ -63,8 +69,6 @@ export function useSupabaseAuth() {
       })
 
       if (!res.ok) {
-        // Transient failure of an already-granted session: keep the app alive
-        // rather than kicking a manager out to the "access restricted" screen.
         if (wasManager) {
           console.warn(`[auth] background gate re-check failed (HTTP ${res.status}); keeping session`)
           return
@@ -96,7 +100,6 @@ export function useSupabaseAuth() {
         authError.value = data.reason || `Access is restricted to ${MANAGER_DOMAIN} accounts.`
       }
     } catch (err) {
-      // Same principle as above: a network blip must not tear down a live app.
       if (wasManager) {
         console.warn('[auth] background gate re-check failed; keeping session', err)
         return
@@ -117,9 +120,7 @@ export function useSupabaseAuth() {
         manager.value = null
         return
       }
-      // Token refreshes keep the same identity: no need to hit the gate again.
       if (event === 'TOKEN_REFRESHED' && phase.value === 'manager') return
-      // Never await Supabase calls inside this callback (deadlock risk) — defer.
       setTimeout(() => void evaluateGate(), 0)
     })
     authSubscription = data.subscription
@@ -178,13 +179,6 @@ export function useSupabaseAuth() {
       return null
     }
     try {
-      // We request the gmail.send scope so the app can send tag-notification
-      // emails through the signed-in manager's own @earthguardians.org Gmail
-      // account via the Gmail REST API (using provider_token).
-      // `access_type: 'offline'` + `prompt: 'consent'` are required to
-      // receive a refresh_token so we can re-authorise after the 1-hour
-      // provider_token expiry.
-      // Also request drive.readonly for Google Drive file picker integration.
       const redirectTo = options.redirectTo ?? callbackUrl()
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
@@ -210,9 +204,6 @@ export function useSupabaseAuth() {
   async function exchangeCode(): Promise<boolean> {
     try {
       const code = new URL(window.location.href).searchParams.get('code')
-      // `detectSessionInUrl` may already have exchanged the one-time code when
-      // the client was created; a second exchange would fail with
-      // "code verifier not found". Reuse the session if it exists.
       let current = (await supabase.auth.getSession()).data.session
       if (!current) {
         if (!code) {

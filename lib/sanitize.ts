@@ -3,6 +3,7 @@
  * Content is authored by managers but rendered with `v-html` in a page that
  * holds the Supabase session, so scripts, event handlers and javascript: URLs
  * must never survive.
+ * @notes Drop dangerous containers entirely, unwrap harmless unknown ones. [near: if (['script', 'style', 'iframe', 'object', 'emb]
  */
 const ALLOWED_TAGS = new Set([
   'a', 'b', 'blockquote', 'br', 'code', 'div', 'em', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'hr',
@@ -21,7 +22,6 @@ export function sanitizeHtml(html: string): string {
     for (const child of Array.from(node.children)) {
       const tag = child.tagName.toLowerCase()
       if (!ALLOWED_TAGS.has(tag)) {
-        // Drop dangerous containers entirely, unwrap harmless unknown ones.
         if (['script', 'style', 'iframe', 'object', 'embed', 'link', 'meta', 'form', 'svg', 'math'].includes(tag)) {
           child.remove()
         } else {

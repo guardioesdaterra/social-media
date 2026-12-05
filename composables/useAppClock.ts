@@ -3,6 +3,8 @@
  * @why App-wide clock shown in the header. Displays the current UTC time by
  * default; right-click the header to pick a timezone that applies to the whole
  * app (persisted in localStorage). Ticks every second.
+ * @notes ignore [near: }]
+ * @notes ignore [near: }]
  */
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 
@@ -62,7 +64,7 @@ function readTimezone(): string {
     const stored = localStorage.getItem(TZ_KEY)
     if (stored && isValidTimezone(stored)) return stored
   } catch {
-    // ignore
+    /* intentionally empty, see header @notes */
   }
   return DEFAULT_TZ
 }
@@ -72,7 +74,7 @@ function writeTimezone(tz: string): void {
   try {
     localStorage.setItem(TZ_KEY, tz)
   } catch {
-    // ignore
+    /* intentionally empty, see header @notes */
   }
 }
 

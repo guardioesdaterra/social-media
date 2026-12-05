@@ -1,3 +1,10 @@
+/**
+ * components/WaybackPicker.vue
+ * @notes Normalize URL [near: let normalizedUrl = urlInput.value]
+ * @notes Keep max 10 snapshots for comparison [near: if (selectedTimestamps.value.length >= 10) {]
+ * @notes Normalize URL [near: let normalizedUrl = urlInput.value]
+ * @notes Refresh snapshots after capture [near: await loadSnapshots()]
+ */
 <template>
   <div class="wayback-picker">
     <!-- URL input -->
@@ -185,7 +192,6 @@ async function loadSnapshots() {
   selectedTimestamps.value = []
 
   try {
-    // Normalize URL
     let normalizedUrl = urlInput.value
     if (!normalizedUrl.startsWith('http://') && !normalizedUrl.startsWith('https://')) {
       normalizedUrl = 'https://' + normalizedUrl
@@ -208,7 +214,6 @@ function toggleSelection(snap: WaybackSnapshot) {
   if (idx >= 0) {
     selectedTimestamps.value.splice(idx, 1)
   } else {
-    // Keep max 10 snapshots for comparison
     if (selectedTimestamps.value.length >= 10) {
       selectedTimestamps.value.shift()
     }
@@ -231,7 +236,6 @@ function viewDiff() {
 async function captureNow() {
   if (!urlInput.value) return
 
-  // Normalize URL
   let normalizedUrl = urlInput.value
   if (!normalizedUrl.startsWith('http://') && !normalizedUrl.startsWith('https://')) {
     normalizedUrl = 'https://' + normalizedUrl
@@ -241,7 +245,6 @@ async function captureNow() {
   const result = await capture(normalizedUrl)
   if (result) {
     emit('captured', normalizedUrl)
-    // Refresh snapshots after capture
     await loadSnapshots()
   }
 }

@@ -1,3 +1,7 @@
+/**
+ * components/DiffViewer.vue
+ * @notes timestamp format: 20240101000000 [near: const year = timestamp.slice(0, 4)]
+ */
 <template>
   <div class="diff-viewer">
     <!-- Header with snapshot info -->
@@ -184,7 +188,6 @@ function goToNext() {
 
 function formatDate(timestamp: string): string {
   if (!timestamp) return 'N/A'
-  // timestamp format: 20240101000000
   const year = timestamp.slice(0, 4)
   const month = timestamp.slice(4, 6)
   const day = timestamp.slice(6, 8)

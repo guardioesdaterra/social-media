@@ -4,6 +4,9 @@
  *  calendar panel. Everything is client-rendered after a static shell so the
  *  Supabase session + manager gate can run in the browser (GitHub Pages has
  *  no server).
+ * @notes Client-side app; prerender only the shell so GitHub Pages serves a static SPA. [near: '/': { prerender: true },]
+ * @notes Internal tool: keep it out of search engines. [near: { name: 'robots', content: 'noindex, nofollow' }]
+ * @notes 1 once the video-upload edge function and the R2 bucket are live: new videos go to R2. [near: videoR2: process.env.NUXT_PUBLIC_VIDEO_R2 === '1]
  */
 const baseURL = process.env.NUXT_APP_BASE_URL || '/'
 
@@ -19,7 +22,6 @@ export default defineNuxtConfig({
 
   ssr: false,
   routeRules: {
-    // Client-side app; prerender only the shell so GitHub Pages serves a static SPA.
     '/': { prerender: true },
   },
 
@@ -39,7 +41,6 @@ export default defineNuxtConfig({
         },
         { name: 'theme-color', content: '#0a0a0a' },
         { name: 'color-scheme', content: 'dark' },
-        // Internal tool: keep it out of search engines.
         { name: 'robots', content: 'noindex, nofollow' },
       ],
       link: [{ rel: 'icon', type: 'image/x-icon', href: `${baseURL}favicon.ico` }],
@@ -51,7 +52,6 @@ export default defineNuxtConfig({
       supabaseUrl: process.env.NUXT_PUBLIC_SUPABASE_URL || '',
       supabaseKey: process.env.NUXT_PUBLIC_SUPABASE_KEY || '',
       mock: process.env.NUXT_PUBLIC_MOCK === '1',
-      // 1 once the video-upload edge function and the R2 bucket are live: new videos go to R2.
       videoR2: process.env.NUXT_PUBLIC_VIDEO_R2 === '1',
     },
   },

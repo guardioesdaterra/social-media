@@ -1,3 +1,8 @@
+/**
+ * components/AuthGate.vue
+ * @notes In embedded mode, use popup [near: const result = await signInWithPopup()]
+ * @notes In direct access, use redirect [near: const err = await signInWithGoogle()]
+ */
 <template>
   <div class="flex min-h-0 flex-1 flex-col">
     <!-- Manager → render the calendar app -->
@@ -70,7 +75,6 @@ async function switchAccount() {
   await signOut()
   
   if (isEmbedded.value) {
-    // In embedded mode, use popup
     const result = await signInWithPopup()
     if (result.success) {
       toast.success('Authentication successful!')
@@ -78,7 +82,6 @@ async function switchAccount() {
       toast.error(result.error || 'Authentication failed')
     }
   } else {
-    // In direct access, use redirect
     const err = await signInWithGoogle()
     if (err) toast.error(err)
   }

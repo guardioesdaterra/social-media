@@ -6,6 +6,7 @@
  * - writes → edge function `newsletter-save` (manager gate)
  * - sync   → Supabase Realtime (`postgres_changes` on `newsletters`)
  * - local  → optimistic updates so the UI never waits on the network
+ * @notes On DELETE Supabase only fills `old` (primary key), never `new`. [near: const oldId = (payload.old as Partial<Newsletter]
  */
 import type { Newsletter, NewsletterDraft, NewsletterStatus } from '~/lib/types'
 import { useSupabase, edgeFunctionUrl } from '~/lib/supabase'
@@ -177,7 +178,6 @@ export function useNewsletters() {
         { event: '*', schema: 'public', table: 'newsletters' },
         (payload) => {
           if (payload.eventType === 'DELETE') {
-            // On DELETE Supabase only fills `old` (primary key), never `new`.
             const oldId = (payload.old as Partial<Newsletter> | undefined)?.id
             if (oldId) newsletters.value = newsletters.value.filter((n) => n.id !== oldId)
             lastSync.value = new Date()

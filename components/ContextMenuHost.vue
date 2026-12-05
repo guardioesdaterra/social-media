@@ -1,3 +1,7 @@
+/**
+ * components/ContextMenuHost.vue
+ * @notes Restore focus to the element that opened the menu (keyboard users). [near: const active = document.activeElement]
+ */
 <template>
   <!-- Invisible backdrop: catches outside clicks, scroll, wheel and stray right-clicks -->
   <div
@@ -138,7 +142,6 @@ watch(
       })
       return
     }
-    // Restore focus to the element that opened the menu (keyboard users).
     const active = document.activeElement
     const menuStillMounted = el.value?.contains(active)
     if (lastFocused?.isConnected && (!active || active === document.body || menuStillMounted)) {

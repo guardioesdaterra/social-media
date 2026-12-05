@@ -2,6 +2,15 @@
  * Google Drive integration composable.
  * Uses the user's Google provider_token (access_token) from Supabase session
  * to list files/folders and download media for the editorial calendar.
+ * @notes storage unavailable (private mode / SSR) — memory cache still works [near: }]
+ * @notes ignore [near: }]
+ * @notes ignore [near: }]
+ * @notes Persist server-side so google-token can serve it after the local cache expires or the session is restored without provider_token. [near: void fetch(edgeFunctionUrl('store-provider-token]
+ * @notes Non-fatal — local cache still works for this session. [near: })]
+ * @notes Mock mode has no Supabase (and therefore no Drive): fall through to the "Connect Google Drive" screen instead of a pointless network call. [near: if (isMock()) return null]
+ * @notes Distinguish "offline / edge function unreachable" (retryable) from a genuine "Google is not connected" (401, handled above). [near: if (err instanceof TypeError) {]
+ * @notes The token expired mid-flight: drop it, ask the server for a fresh one (or a prompt to reconnect) and try exactly once more. [near: clearTokenCache()]
+ * @notes Reactively capture provider_token whenever the session changes (e.g. after Google OAuth completes or a popup-relayed session is set), so Drive is ready the first time the picker opens without a manual "Connect" step. [near: watch(]
  */
 
 import { useSupabaseAuth } from '~/composables/useSupabaseAuth'
@@ -59,7 +68,7 @@ function readTokenCache(): CachedToken | null {
         }
       }
     } catch {
-      // storage unavailable (private mode / SSR) — memory cache still works
+      /* intentionally empty, see header @notes */
     }
   }
   return isFresh(cachedToken) ? cachedToken : null
@@ -71,7 +80,7 @@ function writeTokenCache(token: string, expiresAt: number): void {
     try {
       localStorage.setItem(TOKEN_STORAGE_KEY, JSON.stringify(cachedToken))
     } catch {
-      // ignore
+      /* intentionally empty, see header @notes */
     }
   }
 }
@@ -82,7 +91,7 @@ function clearTokenCache(): void {
     try {
       localStorage.removeItem(TOKEN_STORAGE_KEY)
     } catch {
-      // ignore
+      /* intentionally empty, see header @notes */
     }
   }
 }
@@ -171,8 +180,6 @@ export function useGoogleDrive() {
     const token = s.provider_token || identityToken || null
     if (token && cachedToken?.token !== token) {
       writeTokenCache(token, Date.now() + TOKEN_TTL_MS)
-      // Persist server-side so google-token can serve it after the local
-      // cache expires or the session is restored without provider_token.
       void fetch(edgeFunctionUrl('store-provider-token'), {
         method: 'POST',
         headers: {
@@ -185,7 +192,6 @@ export function useGoogleDrive() {
           expires_in: 3600,
         }),
       }).catch(() => {
-        // Non-fatal — local cache still works for this session.
       })
     }
   }
@@ -203,8 +209,6 @@ export function useGoogleDrive() {
    */
   async function ensureAccessToken(options: { force?: boolean } = {}): Promise<string | null> {
     if (!session.value) return null
-    // Mock mode has no Supabase (and therefore no Drive): fall through to the
-    // "Connect Google Drive" screen instead of a pointless network call.
     if (isMock()) return null
     if (!options.force) {
       const local = getLocalToken()
@@ -240,8 +244,6 @@ export function useGoogleDrive() {
         writeTokenCache(data.access_token, data.expires_at || Date.now() + TOKEN_TTL_MS)
         return data.access_token
       } catch (err) {
-        // Distinguish "offline / edge function unreachable" (retryable) from a
-        // genuine "Google is not connected" (401, handled above).
         if (err instanceof TypeError) {
           throw new Error('Could not reach Google Drive. Check your connection and try again.', {
             cause: err,
@@ -270,8 +272,6 @@ export function useGoogleDrive() {
     })
 
     if (res.status === 401) {
-      // The token expired mid-flight: drop it, ask the server for a fresh one
-      // (or a prompt to reconnect) and try exactly once more.
       clearTokenCache()
       if (allowRetry) return apiFetch<T>(path, options, false)
       throw new GoogleNotConnectedError('Google Drive access expired. Reconnect Google Drive to continue.')
@@ -459,9 +459,6 @@ export function useGoogleDrive() {
    */
   const hasToken = computed(() => !!getLocalToken())
 
-  // Reactively capture provider_token whenever the session changes (e.g. after
-  // Google OAuth completes or a popup-relayed session is set), so Drive is
-  // ready the first time the picker opens without a manual "Connect" step.
   watch(
     () => session.value,
     () => {

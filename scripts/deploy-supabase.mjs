@@ -12,6 +12,9 @@
  *
  * Run: node scripts/deploy-supabase.mjs
  *      (or `pnpm supabase:deploy`)
+ * @notes Prefer explicit env, fall back to the CLI-linked project (.temp/project-ref). [near: const envRef = process.env.SUPABASE_PROJECT_REF]
+ * @notes 1) Push schema + seed migrations (best-effort: no local migrations dir exists in this repo, and the remote schema is already in place). [near: console.log('[deploy-supabase] Pushing database ]
+ * @notes 2) Deploy edge functions. Prefer whatever lives in supabase/functions (so new functions are never forgotten); fall back to the known list. [near: const functions = discoverFunctions()]
  */
 import { spawnSync } from 'node:child_process'
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
@@ -36,7 +39,6 @@ function run(subcommand, subargs = [], { stdio = 'inherit', env = process.env, f
 }
 
 function getProjectRef() {
-  // Prefer explicit env, fall back to the CLI-linked project (.temp/project-ref).
   const envRef = process.env.SUPABASE_PROJECT_REF
   if (envRef) return envRef.trim()
   try {
@@ -82,8 +84,6 @@ function main() {
   }
   console.log(`[deploy-supabase] Target project: ${projectRef}`)
 
-  // 1) Push schema + seed migrations (best-effort: no local migrations dir
-  //    exists in this repo, and the remote schema is already in place).
   console.log('[deploy-supabase] Pushing database migrations...')
   const dbResult = run('db', ['push', '--project-ref', projectRef, '--yes'], {
     stdio: 'pipe',
@@ -93,8 +93,6 @@ function main() {
     console.warn('[deploy-supabase] db push failed (no local migrations to push) — continuing to deploy edge functions')
   }
 
-  // 2) Deploy edge functions. Prefer whatever lives in supabase/functions
-  //    (so new functions are never forgotten); fall back to the known list.
   const functions = discoverFunctions()
   for (const name of functions) {
     console.log(`[deploy-supabase] Deploying edge function: ${name}`)

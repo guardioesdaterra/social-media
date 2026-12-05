@@ -3,6 +3,11 @@
  *
  * Persistent in-app notification inbox backed by Supabase.
  * Subscribes to realtime updates so the bell badge updates live.
+ * @notes ---- fetch ---- [near: async function load(unreadOnly = false) {]
+ * @notes ---- mark read ---- [near: async function markRead(ids: string[]) {]
+ * @notes ---- realtime ---- [near: function subscribeRealtime() {]
+ * @notes ---- panel ---- [near: function openPanel() {]
+ * @notes Mark visible notifications as read after a short delay [near: setTimeout(() => {]
  */
 import { ref, shallowRef, computed } from 'vue'
 import { edgeFunctionUrl, useSupabase } from '~/lib/supabase'
@@ -38,7 +43,6 @@ export function useNotifications() {
     }
   }
 
-  // ---- fetch ----
   async function load(unreadOnly = false) {
     if (!session.value?.access_token) return
     loading.value = true
@@ -56,7 +60,6 @@ export function useNotifications() {
     }
   }
 
-  // ---- mark read ----
   async function markRead(ids: string[]) {
     if (ids.length === 0) return
     try {
@@ -87,7 +90,6 @@ export function useNotifications() {
     }
   }
 
-  // ---- realtime ----
   function subscribeRealtime() {
     if (realtimeChannel) return
     const email = manager.value?.email
@@ -117,10 +119,8 @@ export function useNotifications() {
     }
   }
 
-  // ---- panel ----
   function openPanel() {
     panelOpen.value = true
-    // Mark visible notifications as read after a short delay
     setTimeout(() => {
       const unreadIds = notifications.value.filter((n) => !n.read_at).map((n) => n.id)
       if (unreadIds.length > 0) void markRead(unreadIds)
