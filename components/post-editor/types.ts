@@ -16,6 +16,7 @@ export interface PostForm {
   hashtags: string
   image_base64: string | null
   video_base64: string | null
+  video_key: string | null
   /** Every slide of a Carousel post (data URLs, in order). The cover is the first entry. */
   image_slides: string[]
 }

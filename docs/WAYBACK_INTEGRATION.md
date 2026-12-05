@@ -41,7 +41,7 @@ Run: `pnpm supabase:deploy` (requires a linked Supabase project). No `WAYBACK_AP
 
 ### Setup required
 
-1. Link the Supabase project: `npx supabase link --project-ref eghddkeceomhwkaefqrq`.
+1. Link the Supabase project: `npx supabase link --project-ref <project-ref>`.
 2. Deploy edge functions: `pnpm supabase:deploy` (now includes `wayback-cdx`).
 3. Ensure managers sign in with an `@earthguardians.org` account so the bearer token passes the `requireManager` gate.
 
