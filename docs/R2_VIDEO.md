@@ -12,7 +12,7 @@ Images stay base64 in Postgres as before. Old base64 videos keep working until r
 ## Current state (set up by the Cloudflare agent, 15:05)
 - Bucket `eg-social-videos` exists, private. CORS applied for http://localhost:3000, http://localhost:3001 and https://guardioesdaterra.github.io (GET, HEAD, PUT; headers Content-Type, Content-Length; exposes ETag). The social-media production origin is still to be confirmed by the user.
 - S3 endpoint `https://<R2_ACCOUNT_ID>.r2.cloudflarestorage.com`, region `auto`. Env names for the edge function: `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET=eg-social-videos`, `R2_ENDPOINT`. Values live in the vault, never in the repo.
-- Not done yet (needs the user's OK): set the Supabase secrets, deploy the function, run migration 0004. `setup-r2.mjs` is still a dry run by default and is only needed again if the bucket or CORS must be recreated.
+- Done 15:38 (user OK "Faca oq faltar"): Supabase secrets set, migration 0004 applied (video_key column + format check), `video-upload` deployed (verify_jwt on). CORS also covers earthguardians.org and www. Real R2 test passed (presigned PUT, verify, signed GET, range, bad file rejected and deleted, test object removed). `setup-r2.mjs` is still a dry run by default and is only needed again if the bucket or CORS must be recreated.
 
 ## What is needed to turn it on
 - R2 enabled on the Cloudflare account, then `CF_API_TOKEN` (Workers R2 Storage: Edit) and `CF_ACCOUNT_ID` in the environment: `node scripts/setup-r2.mjs` (dry run), `--apply` (bucket + CORS), `--apply --apply-secrets` (stores the 5 secrets in Supabase). The S3 keys are derived from the token (key id = token id, secret = SHA-256 of the token value).
@@ -23,7 +23,8 @@ Images stay base64 in Postgres as before. Old base64 videos keep working until r
 ## Checks
 - `node --experimental-strip-types scripts/test-sigv4.mjs` matches the AWS documentation signature vector.
 - `node --experimental-strip-types scripts/test-video-upload.mjs` runs the function against a fake R2 (MOV refused, oversize refused, bad bytes refused and deleted, path traversal refused).
-- Not tested against a real R2 bucket yet (R2 is not enabled on the account).
+- Tested against the real bucket with the function code and a stubbed manager check. The manager-session path of the deployed function was not exercised end to end.
+- `calendar-save` and `calendar-get` (outside this repo) must store and return `video_key` before the flag is useful: deploy.yml now builds with `NUXT_PUBLIC_VIDEO_R2=1`.
 
 ## Limits
 - A presigned PUT cannot cap the upload size. The cap is enforced at `verify` (the object is deleted when too large). Add an R2 lifecycle rule to expire stray uploads if wanted.
