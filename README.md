@@ -119,7 +119,7 @@ Log in with any `@earthguardians.org` Google account to open the editorial panel
 
 ```bash
 npx supabase login
-npx supabase link --project-ref eghddkeceomhwkaefqrq
+npx supabase link --project-ref <project-ref>
 node scripts/deploy-supabase.mjs   # pushes migrations + deploys edge functions
 ```
 
@@ -132,7 +132,7 @@ Then in the Supabase dashboard:
 
 ```bash
 # Add repo secrets in GitHub (Settings → Secrets and variables → Actions):
-# NUXT_PUBLIC_SUPABASE_URL = https://eghddkeceomhwkaefqrq.supabase.co
+# NUXT_PUBLIC_SUPABASE_URL = https://<project-ref>.supabase.co
 # NUXT_PUBLIC_SUPABASE_KEY   = your Supabase anon (public) key
 
 # Push to master — the workflow builds and deploys automatically

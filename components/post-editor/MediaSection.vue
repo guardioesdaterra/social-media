@@ -4,7 +4,7 @@
       <h3 class="eg-section-title">Media</h3>
       <span class="ml-auto flex h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
     </div>
-    <p class="eg-section-sub">Full quality image or video, stored in Postgres.</p>
+    <p class="eg-section-sub">Full quality image (stored in Postgres) or mp4 video.</p>
     <div class="mt-4 space-y-3">
       <div v-if="!readonly" class="eg-segmented mt-2" role="tablist" aria-label="Media source">
         <button
@@ -49,10 +49,10 @@
           </svg>
           <span class="text-sm font-medium text-zinc-300">{{ isCarousel ? 'Click to choose images or a video' : 'Click to choose an image or video' }}</span>
           <span class="text-[11px] text-zinc-500">
-            PNG, JPG or WebP (max 4 MB) · MP4 or MOV (max 100 MB) ·
+            PNG, JPG or WebP (max 4 MB) · MP4 only (max 100 MB) ·
             {{ isCarousel ? `pick several images for the carousel (up to ${MAX_CAROUSEL_IMAGES})` : 'replaces any existing media' }}
           </span>
-          <input type="file" accept="image/*,video/*" class="sr-only" :multiple="isCarousel" @change="onMedia" />
+          <input type="file" accept="image/*,video/mp4,.mp4" class="sr-only" :multiple="isCarousel" @change="onMedia" />
         </label>
       </div>
 

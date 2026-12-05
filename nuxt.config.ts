@@ -51,6 +51,8 @@ export default defineNuxtConfig({
       supabaseUrl: process.env.NUXT_PUBLIC_SUPABASE_URL || '',
       supabaseKey: process.env.NUXT_PUBLIC_SUPABASE_KEY || '',
       mock: process.env.NUXT_PUBLIC_MOCK === '1',
+      // 1 once the video-upload edge function and the R2 bucket are live: new videos go to R2.
+      videoR2: process.env.NUXT_PUBLIC_VIDEO_R2 === '1',
     },
   },
 

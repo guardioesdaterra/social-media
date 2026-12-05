@@ -6,7 +6,7 @@
  *
  * Prereqs:
  *   - npx supabase login  (done once)
- *   - npx supabase link --project-ref eghddkeceomhwkaefqrq  (done)
+ *   - npx supabase link --project-ref <project-ref>  (done)
  *   - DB password: `supabase db push` will prompt for it (or export
  *     PGPASSWORD / SUPABASE_DB_PASSWORD).
  *
