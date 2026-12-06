@@ -7,8 +7,10 @@
  *  and removes a rejected upload.
  *
  *  Methods (POST JSON `{ "method": ..., ...params }`, caller must be a signed-in manager):
- *    sign_upload { name, size, mime }  -> { key, upload_url, headers, max_bytes, expires_in }
- *    verify      { key }               -> { ok, key, bytes, brand } | { ok: false, error }
+ *    sign_upload { name, size, mime }  -> { key (incoming/<uuid>.mp4), upload_url, headers, max_bytes, expires_in }
+ *    verify      { key }               -> { ok, key (posts/<year>/<uuid>.mp4), bytes, brand } | { ok: false, error }
+ *      Uploads land under incoming/; verify checks them and copies them to posts/. A rule on the bucket
+ *      expires incoming/ after 2 days, so abandoned uploads clean themselves up and posts/ is never touched.
  *    read_url    { key }               -> { url, expires_in }   (signed GET, 1 hour)
  *
  *  Secrets (supabase secrets set ...), never in the repo or the browser:
@@ -22,6 +24,8 @@ import { presignUrl } from './sigv4.ts'
 const MAX_BYTES = 100 * 1024 * 1024
 const UPLOAD_TTL = 900
 const READ_TTL = 3600
+const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'
+const INCOMING_RE = new RegExp(`^incoming/${UUID}\\.mp4$`)
 const KEY_RE = /^posts\/\d{4}\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.mp4$/
 // ISO base media "ftyp" brands that real-world mp4 files use
 const BRANDS = new Set(['isom', 'iso2', 'iso4', 'iso5', 'iso6', 'mp41', 'mp42', 'avc1', 'dash', 'M4V ', 'M4A ', 'mmp4', 'f4v '])
@@ -80,24 +84,29 @@ function checkKey(key: unknown): string {
   return key
 }
 
+function checkIncoming(key: unknown): string {
+  if (typeof key !== 'string' || !INCOMING_RE.test(key)) throw new HttpError(400, 'Invalid video key.')
+  return key
+}
+
 async function signUpload(params: Record<string, unknown>) {
   const name = String(params.name ?? '')
   const size = Number(params.size)
   if (params.mime !== 'video/mp4' || !/\.mp4$/i.test(name)) throw new HttpError(415, 'Only .mp4 files (video/mp4) are accepted.')
   if (!Number.isFinite(size) || size < 1 || size > MAX_BYTES) throw new HttpError(413, `Video must be between 1 byte and ${MAX_BYTES / 1024 / 1024} MB.`)
-  const key = `posts/${new Date().getUTCFullYear()}/${crypto.randomUUID()}.mp4`
+  const key = `incoming/${crypto.randomUUID()}.mp4`
   const upload_url = await sign('PUT', key, UPLOAD_TTL, { 'content-type': 'video/mp4' })
   return { key, upload_url, headers: { 'Content-Type': 'video/mp4' }, max_bytes: MAX_BYTES, expires_in: UPLOAD_TTL }
 }
 
-async function verify(params: Record<string, unknown>) {
-  const key = checkKey(params.key)
+/** Size, MIME and mp4 magic-byte checks. A rejected object is deleted. */
+async function validate(key: string): Promise<{ ok: true, bytes: number, brand: string } | { ok: false, error: string }> {
   const head = await fetch(await sign('HEAD', key, 60), { method: 'HEAD' })
   if (!head.ok) return { ok: false, error: 'Upload not found. Try again.' }
   const bytes = Number(head.headers.get('content-length') || 0)
   const fail = async (error: string) => {
     await fetch(await sign('DELETE', key, 60), { method: 'DELETE' })
-    return { ok: false, error }
+    return { ok: false as const, error }
   }
   if (bytes < 12 || bytes > MAX_BYTES) return fail(`Video must be under ${MAX_BYTES / 1024 / 1024} MB.`)
   if ((head.headers.get('content-type') || '').split(';')[0] !== 'video/mp4') return fail('Stored file is not video/mp4.')
@@ -106,7 +115,29 @@ async function verify(params: Record<string, unknown>) {
   const tag = new TextDecoder('latin1').decode(buf.slice(4, 8))
   const brand = new TextDecoder('latin1').decode(buf.slice(8, 12))
   if (tag !== 'ftyp' || !BRANDS.has(brand)) return fail('The file is not a valid mp4.')
-  return { ok: true, key, bytes, brand }
+  return { ok: true, bytes, brand }
+}
+
+async function verify(params: Record<string, unknown>) {
+  const raw = params.key
+  // Older browser tabs still send a posts/ key from before the incoming/ prefix: keep that path working.
+  if (typeof raw === 'string' && KEY_RE.test(raw)) {
+    const v = await validate(raw)
+    return v.ok ? { ok: true, key: raw, bytes: v.bytes, brand: v.brand } : v
+  }
+  const key = checkIncoming(raw)
+  const v = await validate(key)
+  if (!v.ok) return v
+  // Promote: copy to the permanent posts/ key, then drop the incoming object. Only incoming/ expires.
+  const final = `posts/${new Date().getUTCFullYear()}/${key.slice('incoming/'.length)}`
+  const copy = await fetch(await sign('PUT', final, 60, { 'x-amz-copy-source': `/${env('R2_BUCKET')}/${key}` }), {
+    method: 'PUT', headers: { 'x-amz-copy-source': `/${env('R2_BUCKET')}/${key}` },
+  })
+  if (!copy.ok) return { ok: false, error: 'Could not store the video. Try again.' }
+  const check = await fetch(await sign('HEAD', final, 60), { method: 'HEAD' })
+  if (!check.ok || Number(check.headers.get('content-length') || 0) !== v.bytes) return { ok: false, error: 'Could not store the video. Try again.' }
+  await fetch(await sign('DELETE', key, 60), { method: 'DELETE' })
+  return { ok: true, key: final, bytes: v.bytes, brand: v.brand }
 }
 
 Deno.serve(async (req) => {

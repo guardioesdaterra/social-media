@@ -52,9 +52,9 @@ export async function uploadVideo(file: File, onProgress?: (pct: number) => void
     xhr.onload = () => (xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new Error(`Upload rejected (HTTP ${xhr.status}).`)))
     xhr.send(file)
   })
-  const check = await call<{ ok: boolean, error?: string, bytes?: number }>({ method: 'verify', key: signed.key })
+  const check = await call<{ ok: boolean, error?: string, bytes?: number, key?: string }>({ method: 'verify', key: signed.key })
   if (!check.ok) throw new Error(check.error || 'The server rejected this video.')
-  return { key: signed.key, bytes: check.bytes ?? file.size, name: file.name }
+  return { key: check.key ?? signed.key, bytes: check.bytes ?? file.size, name: file.name }
 }
 
 export async function videoReadUrl(key: string): Promise<string> {
