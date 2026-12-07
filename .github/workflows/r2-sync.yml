@@ -50,9 +50,9 @@ jobs:
           ENDPOINT="https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
           DEST="s3://${R2_BUCKET}/repo-sync/${REPO}/files"
           if [ "$DRY_RUN" = "true" ]; then
-            aws s3 sync . "$DEST" --endpoint-url "$ENDPOINT" --exclude ".git/*" --delete --dryrun
+            aws s3 sync . "$DEST" --endpoint-url "$ENDPOINT" --exclude ".git/*" --no-follow-symlinks --delete --dryrun
           else
-            aws s3 sync . "$DEST" --endpoint-url "$ENDPOINT" --exclude ".git/*" --delete --only-show-errors
+            aws s3 sync . "$DEST" --endpoint-url "$ENDPOINT" --exclude ".git/*" --no-follow-symlinks --delete --only-show-errors
           fi
 
       - name: Write manifest
