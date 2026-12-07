@@ -68,8 +68,6 @@ jobs:
               mode, typ, sha, size = meta.split()
               if typ != 'blob' or mode == '120000':
                   continue
-              if int(size) > 25 * 1024 * 1024:
-                  continue
               files[path] = sha
           man = {
               'tree': subprocess.check_output(['git', 'rev-parse', 'HEAD^{tree}']).decode().strip(),
