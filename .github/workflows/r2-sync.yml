@@ -1,0 +1,85 @@
+name: r2-sync
+
+on:
+  push:
+    branches: [master]
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Preview changes without writing to R2'
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: r2-sync-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: auto
+      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      R2_BUCKET: ${{ secrets.R2_BUCKET }}
+      REPO: ${{ github.event.repository.name }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check secrets
+        run: |
+          set -euo pipefail
+          missing=0
+          for v in R2_ACCOUNT_ID R2_BUCKET AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY; do
+            if [ -z "${!v}" ]; then echo "::error::secret for $v is not set"; missing=1; fi
+          done
+          [ "$missing" = "0" ]
+
+      - name: Sync files to R2
+        env:
+          DRY_RUN: ${{ inputs.dry_run || false }}
+        run: |
+          set -euo pipefail
+          ENDPOINT="https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
+          DEST="s3://${R2_BUCKET}/repo-sync/${REPO}/files"
+          if [ "$DRY_RUN" = "true" ]; then
+            aws s3 sync . "$DEST" --endpoint-url "$ENDPOINT" --exclude ".git/*" --delete --dryrun
+          else
+            aws s3 sync . "$DEST" --endpoint-url "$ENDPOINT" --exclude ".git/*" --delete --only-show-errors
+          fi
+
+      - name: Write manifest
+        if: ${{ inputs.dry_run != true }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PYEOF'
+          import json, os, subprocess, datetime
+          out = subprocess.check_output(['git', 'ls-tree', '-r', '--long', 'HEAD']).decode()
+          files = {}
+          for line in out.splitlines():
+              meta, path = line.split('\t', 1)
+              mode, typ, sha, size = meta.split()
+              if typ != 'blob' or mode == '120000':
+                  continue
+              if int(size) > 25 * 1024 * 1024:
+                  continue
+              files[path] = sha
+          man = {
+              'tree': subprocess.check_output(['git', 'rev-parse', 'HEAD^{tree}']).decode().strip(),
+              'commit': os.environ['GITHUB_SHA'],
+              'files': files,
+              'pending': False,
+              'synced_at': datetime.datetime.now(datetime.timezone.utc).isoformat(),
+          }
+          with open('/tmp/_manifest.json', 'w') as f:
+              json.dump(man, f)
+          print(len(files), 'files in manifest')
+          PYEOF
+          aws s3 cp /tmp/_manifest.json "s3://${R2_BUCKET}/repo-sync/${REPO}/_manifest.json" --endpoint-url "https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com" --content-type application/json --only-show-errors
